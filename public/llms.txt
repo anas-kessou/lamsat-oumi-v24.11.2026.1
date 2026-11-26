@@ -1,0 +1,26 @@
+# Lamsat Oumi (لمسة أمي)
+
+> Family house of authentic Moroccan pastries and artisanal savory catering in Morocco, offering custom weight-based assortments (1 kg to 6 kg) and direct WhatsApp ordering.
+
+## Storefront Overview
+- **Brand Name**: Lamsat Oumi (لمسة أمي)
+- **Region**: Casablanca, Morocco (made to order)
+- **Languages Supported**: French (fr), Arabic (ar), English (en)
+- **Ordering Workflow**: Direct order composition via interactive catalog or custom assortment builder, finalized via WhatsApp Click-to-Chat (prices displayed in Moroccan Dirhams — MAD).
+
+## Public Pages
+- [Home & Featured Creations](https://lamsatoumi.ma/): Brand overview, active seasonal promotions, featured pastries, and collections.
+- [Full Catalog](https://lamsatoumi.ma/catalog): Searchable catalog of Moroccan almond & honey pastries, biscuits, fekkas, traditional cakes, and savory catering items sold by weight or box.
+- [Custom Assortment Builder](https://lamsatoumi.ma/assortment): Interactive tool to compose mixed 1 kg to 6 kg boxes with automatic or manual weight allocation per category.
+
+## Collections
+- [Amande & Miel (Almond & Honey / اللوز والعسل)](https://lamsatoumi.ma/catalog?category=amande-miel)
+- [Salés Traiteur (Savory Catering / مملحات الضيافة)](https://lamsatoumi.ma/catalog?category=sales-traiteur)
+- [Épicés & Feuilletés (Spiced Puff Pastries / مورقات متبلة)](https://lamsatoumi.ma/catalog?category=epices-feuilletes)
+- [Gâteaux Traditionnels (Traditional Cakes / حلويات تقليدية)](https://lamsatoumi.ma/catalog?category=gateaux-traditionnels)
+- [Biscuits & Fekkas (Biscuits & Fekkas / الفقاص والغريبة)](https://lamsatoumi.ma/catalog?category=biscuits-fekkas)
+- [Spécialités Fêtes (Festive Specialties / حلويات المناسبات)](https://lamsatoumi.ma/catalog?category=specialites-fetes)
+
+## Technical Notes for Search & AI Assistants
+- Private client tools (`/favorites`, `/history`) and administration routes are non-indexable user workflows.
+- Product prices, stock availability, and custom weight limits are managed live in the storefront catalog; confirm live details directly on the product catalog or via the storefront WhatsApp button.

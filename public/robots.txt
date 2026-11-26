@@ -1,0 +1,8 @@
+# Lamsat Oumi — Robots & Crawl Rules
+User-agent: *
+Allow: /
+Disallow: /favorites
+Disallow: /history
+Disallow: /admin
+
+Sitemap: https://lamsatoumi.ma/sitemap.xml

@@ -1,0 +1,5 @@
+{
+  "summary":  "Complete security remediation and production-readiness walkthrough for Lamsat Oumi covering removal of client-side sandbox admin authentication, fail-closed database and client admin verification, atomic SECURITY DEFINER order RPC with server-side price recalculation, column-scoped public settings isolation, Storage policy hardening, PWA/CSP safety, and SEO route coverage.",
+  "updatedAt":  "2026-11-26T17:08:59.157041521Z",
+  "userFacing":  true
+}

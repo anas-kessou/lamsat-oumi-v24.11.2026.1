@@ -1,0 +1,6 @@
+{
+  "name": "Lamsat Oumi (لمسة أمي)",
+  "description": "Maison de pâtisserie marocaine artisanale et traiteur salé sur mesure — assortiments au poids et commande directe via WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

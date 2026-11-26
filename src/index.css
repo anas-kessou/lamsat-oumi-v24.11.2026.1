@@ -1,0 +1,364 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Cormorant Garamond', 'Cairo', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', 'Cairo', system-ui, -apple-system, sans-serif;
+
+    /* Halwa Mhamra Inspired Brand Palette */
+    --brand-gold: #B88A3D;
+    --brand-gold-hover: #A07630;
+    --brand-brown: #70452F;
+    --brand-brown-dark: #4A2B1B;
+    --brand-espresso: #331D12;
+
+    --bg-ivory: #F3E9D8;
+    --surface-ivory: #FAF4E9;
+    --surface-ivory-deep: #EAE0CD;
+    --border-gold: rgba(184, 138, 61, 0.35);
+    --border-brown: rgba(112, 69, 47, 0.22);
+
+    --accent-laser-red: #E32636;
+    --accent-laser-red-hover: #C41B29;
+  }
+
+  html {
+    background-color: var(--bg-ivory);
+    color: var(--brand-espresso);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--bg-ivory);
+    color: var(--brand-espresso);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  [dir="rtl"] body,
+  [dir="rtl"] h1,
+  [dir="rtl"] h2,
+  [dir="rtl"] h3 {
+    font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+@keyframes heroZoomInOut {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.09);
+  }
+}
+
+.hero-zoom-motion {
+  animation: heroZoomInOut 12s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes softFlowBg {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.flow-bg-motion {
+  background: linear-gradient(
+    115deg,
+    #FAF4E9 0%,
+    #EDD7B0 30%,
+    #F3E9D8 55%,
+    #E4C389 80%,
+    #FAF4E9 100%
+  );
+  background-size: 240% 240%;
+  animation: softFlowBg 10s ease-in-out infinite;
+}
+
+@keyframes ctaZoomInOut {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.cta-zoom-motion {
+  animation: ctaZoomInOut 2.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.cta-zoom-motion:hover {
+  animation-play-state: paused;
+}
+
+@property --ticket-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes ticketBorderSpin {
+  0% {
+    --ticket-angle: 0deg;
+  }
+  100% {
+    --ticket-angle: 360deg;
+  }
+}
+
+.discount-ticket-animated {
+  position: relative;
+  isolation: isolate;
+  background-color: #FCD34D;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px -2px rgba(185, 28, 44, 0.16), 0 1px 4px rgba(184, 138, 61, 0.25);
+}
+
+.discount-ticket-animated::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(
+    from var(--ticket-angle),
+    rgba(184, 138, 61, 0.55) 0deg,
+    rgba(184, 138, 61, 0.55) 250deg,
+    rgba(227, 38, 54, 0.35) 280deg,
+    #C41B29 310deg,
+    #E32636 334deg,
+    #F26370 348deg,
+    rgba(184, 138, 61, 0.55) 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+  animation: ticketBorderSpin 3.6s linear infinite;
+}
+
+.discount-ticket-animated::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 3px;
+  background: conic-gradient(
+    from var(--ticket-angle),
+    transparent 0deg,
+    transparent 275deg,
+    rgba(227, 38, 54, 0.32) 325deg,
+    rgba(227, 38, 54, 0.42) 348deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  filter: blur(3px);
+  pointer-events: none;
+  z-index: 1;
+  animation: ticketBorderSpin 3.6s linear infinite;
+}
+
+@property --offer-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes offerBorderSpin {
+  0% {
+    --offer-angle: 0deg;
+  }
+  100% {
+    --offer-angle: 360deg;
+  }
+}
+
+.offer-card-animated {
+  position: relative;
+  isolation: isolate;
+  border-radius: 10px;
+}
+
+.offer-card-animated::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(
+    from var(--offer-angle),
+    #E32636 0deg,
+    #E32636 250deg,
+    #FF7A00 278deg,
+    #FFF600 315deg,
+    #FFFBA3 342deg,
+    #E32636 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 20;
+  animation: offerBorderSpin 4s linear infinite;
+}
+
+.offer-card-animated::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 3px;
+  background: conic-gradient(
+    from var(--offer-angle),
+    rgba(227, 38, 54, 0.16) 0deg,
+    rgba(227, 38, 54, 0.16) 265deg,
+    rgba(255, 246, 0, 0.36) 305deg,
+    rgba(255, 246, 0, 0.52) 338deg,
+    rgba(227, 38, 54, 0.16) 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  filter: blur(4px);
+  pointer-events: none;
+  z-index: 1;
+  animation: offerBorderSpin 4s linear infinite;
+}
+
+@keyframes splashOverlayFade {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes splashLogoAppear {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes splashGlowExpand {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  60% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+}
+
+@keyframes splashTitleRise {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pageFadeEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.splash-logo-enter {
+  animation: splashLogoAppear 0.58s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.splash-glow-enter {
+  animation: splashGlowExpand 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+  will-change: transform, opacity;
+}
+
+.splash-title-enter {
+  animation: splashTitleRise 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
+}
+
+.splash-fade-exit {
+  animation: splashOverlayFade 0.32s ease-out forwards;
+}
+
+.page-enter {
+  animation: pageFadeEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discount-ticket-animated::before,
+  .discount-ticket-animated::after,
+  .offer-card-animated::before,
+  .offer-card-animated::after {
+    animation: none !important;
+  }
+  .discount-ticket-animated::after,
+  .offer-card-animated::after {
+    opacity: 0;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

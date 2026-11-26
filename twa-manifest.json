@@ -1,0 +1,44 @@
+{
+  "packageId": "com.lamsatoumi.app",
+  "host": "lamsatoumi.ma",
+  "name": "Lamsat Oumi",
+  "launcherName": "Lamsat Oumi",
+  "display": "standalone",
+  "themeColor": "#B88A3D",
+  "themeColorDark": "#563321",
+  "navigationColor": "#F3E9D8",
+  "navigationColorDark": "#563321",
+  "navigationDividerColor": "#B88A3D",
+  "navigationDividerColorDark": "#B88A3D",
+  "backgroundColor": "#F3E9D8",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://lamsatoumi.ma/icons/icon-512x512.png",
+  "maskableIconUrl": "https://lamsatoumi.ma/icons/icon-maskable-512x512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android-upload-keystore.jks",
+    "alias": "lamsatoumi-upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Catalogue",
+      "shortName": "Catalogue",
+      "url": "/catalog",
+      "chosenIconUrl": "https://lamsatoumi.ma/icons/icon-192x192.png"
+    },
+    {
+      "name": "Assortiment",
+      "shortName": "Assortiment",
+      "url": "/assortment",
+      "chosenIconUrl": "https://lamsatoumi.ma/icons/icon-192x192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "fallbackType": "customtabs",
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "orientation": "portrait"
+}
