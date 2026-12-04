@@ -22,6 +22,7 @@ import {
 } from '../../services/catalogService';
 import type { Promotion } from '../../types';
 import {
+  formatMad,
   getPromotionScheduleStatus,
   type PromotionScheduleStatus,
 } from '../../utils/assortmentMath';
@@ -215,6 +216,25 @@ export function AdminPromotionsTab() {
       return;
     }
 
+    const hasDiscountValue =
+      (editing.discount_percentage !== null &&
+        editing.discount_percentage !== undefined &&
+        editing.discount_percentage > 0) ||
+      (editing.promotional_price !== null &&
+        editing.promotional_price !== undefined &&
+        editing.promotional_price > 0);
+    const hasTargets =
+      Boolean(editing.target_category_id) ||
+      Boolean(editing.product_ids && editing.product_ids.length > 0);
+
+    if (hasDiscountValue && !hasTargets) {
+      setShowDiscountOptions(true);
+      setError(
+        'Veuillez sélectionner une catégorie ciblée ou au moins un produit pour appliquer cette remise sur les prix.'
+      );
+      return;
+    }
+
     setSaving(true);
     setError(null);
     setNotice(null);
@@ -295,6 +315,26 @@ export function AdminPromotionsTab() {
 
   const modalPreviewSrc = previewObjectUrl || editing?.banner_image_url || '';
 
+  const targetedProductsForPreview = useMemo(() => {
+    if (!editing) return [];
+    const selectedSet = new Set(editing.product_ids ?? []);
+    return products.filter(
+      (p) =>
+        (editing.target_category_id && p.category_id === editing.target_category_id) ||
+        selectedSet.has(p.id)
+    );
+  }, [editing, products]);
+
+  const hasConfiguredDiscount = Boolean(
+    editing &&
+      ((editing.discount_percentage !== null &&
+        editing.discount_percentage !== undefined &&
+        editing.discount_percentage > 0) ||
+        (editing.promotional_price !== null &&
+          editing.promotional_price !== undefined &&
+          editing.promotional_price > 0))
+  );
+
   return (
     <div className="space-y-5">
       <div className="bg-[#FAF4E9] border border-[#B88A3D]/35 rounded-[10px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -303,8 +343,9 @@ export function AdminPromotionsTab() {
             Bannières promotionnelles de l’accueil
           </h3>
           <p className="text-xs text-[#70452F]">
-            Téléversez vos visuels promotionnels (JPG, PNG, WebP · max 5 Mo). Les bannières actives
-            s’affichent immédiatement dans le carrousel d’accueil selon leur ordre.
+            Taille recommandée : <strong className="text-[#331D12]">1600 × 900 px (16:9)</strong> ·
+            JPG, PNG ou WebP (max 5 Mo). Les bannières actives et remises liées s’appliquent
+            immédiatement sur la boutique.
           </p>
         </div>
         <Button variant="primary" size="md" onClick={openCreateModal} className="shrink-0">
@@ -382,6 +423,28 @@ export function AdminPromotionsTab() {
                     <h4 className="font-display text-lg font-bold text-[#331D12] line-clamp-1">
                       {internalLabel}
                     </h4>
+
+                    {(promo.discount_percentage || promo.promotional_price) && (
+                      <div className="inline-flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                        {promo.discount_percentage ? (
+                          <span className="px-2 py-0.5 rounded-[5px] bg-[#E32636] text-white tabular-nums">
+                            -{Math.round(promo.discount_percentage)}%
+                          </span>
+                        ) : null}
+                        {promo.promotional_price ? (
+                          <span className="px-2 py-0.5 rounded-[5px] bg-[#B88A3D]/15 text-[#70452F] tabular-nums">
+                            {formatMad(promo.promotional_price, 'fr')} / kg
+                          </span>
+                        ) : null}
+                        <span className="font-medium text-[#70452F]">
+                          ·{' '}
+                          {promo.target_category_id
+                            ? categories.find((c) => c.id === promo.target_category_id)?.name_fr ||
+                              'Catégorie'
+                            : `${promo.product_ids?.length ?? 0} produit(s)`}
+                        </span>
+                      </div>
+                    )}
 
                     <div className="flex items-center gap-1.5 text-[11px] text-[#70452F] tabular-nums">
                       <Calendar className="w-3.5 h-3.5 text-[#B88A3D] shrink-0" />
@@ -568,6 +631,10 @@ export function AdminPromotionsTab() {
                   </span>
                 )}
               </div>
+              <p className="text-[11px] text-[#70452F]/85">
+                Format recommandé : <strong className="text-[#331D12]">1600 × 900 px</strong> (ratio{' '}
+                <strong>16:9</strong> paysage · JPG, PNG ou WebP · max 5 Mo).
+              </p>
             </div>
 
             {/* Internal Title + Display Order */}
@@ -668,30 +735,44 @@ export function AdminPromotionsTab() {
               <span>Promotion active (visible sur la page d’accueil)</span>
             </label>
 
-            {/* Optional Catalog Discount Settings (Collapsed by default) */}
-            <div className="border border-[#B88A3D]/30 rounded-[8px] bg-[#F3E9D8]/70 overflow-hidden">
+            {/* Catalog Discount & Live Product Pricing Link */}
+            <div className="border border-[#B88A3D]/35 rounded-[8px] bg-[#F3E9D8]/70 overflow-hidden">
               <button
                 type="button"
                 onClick={() => setShowDiscountOptions((prev) => !prev)}
                 className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-[#70452F] cursor-pointer"
               >
-                <span>Options de remise sur le catalogue (optionnel)</span>
+                <span className="flex items-center gap-2 flex-wrap">
+                  <span>Remise &amp; impact sur les prix produits (optionnel)</span>
+                  {hasConfiguredDiscount && (
+                    <span className="px-2 py-0.5 rounded-[5px] bg-[#E32636] text-white text-[10px] font-bold tabular-nums">
+                      {editing.discount_percentage
+                        ? `-${Math.round(editing.discount_percentage)}%`
+                        : `${editing.promotional_price} DH/kg`}
+                      {targetedProductsForPreview.length > 0
+                        ? ` · ${targetedProductsForPreview.length} prod.`
+                        : ''}
+                    </span>
+                  )}
+                </span>
                 <ChevronDown
-                  className={`w-4 h-4 transition-transform ${
+                  className={`w-4 h-4 transition-transform shrink-0 ${
                     showDiscountOptions ? 'rotate-180' : ''
                   }`}
                 />
               </button>
 
               {showDiscountOptions && (
-                <div className="p-3.5 pt-1 space-y-3 border-t border-[#B88A3D]/20">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-3.5 pt-2.5 space-y-3 border-t border-[#B88A3D]/20">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="space-y-1">
                       <label className="text-xs font-semibold">Remise (%)</label>
                       <input
                         type="number"
                         min={0}
                         max={90}
+                        step="1"
+                        placeholder="Ex : 15"
                         value={editing.discount_percentage ?? ''}
                         onChange={(e) => {
                           const raw = e.target.value;
@@ -700,6 +781,27 @@ export function AdminPromotionsTab() {
                             ...editing,
                             discount_percentage:
                               raw && Number.isFinite(num) ? Math.min(90, Math.max(0, num)) : null,
+                          });
+                        }}
+                        className="w-full px-3 py-2 rounded-[8px] border border-[#B88A3D]/40 bg-[#FAF4E9] text-sm tabular-nums"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold">Prix fixe promo / kg (DH)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={50000}
+                        step="1"
+                        placeholder="Optionnel"
+                        value={editing.promotional_price ?? ''}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          const num = Number(raw);
+                          setEditing({
+                            ...editing,
+                            promotional_price:
+                              raw && Number.isFinite(num) ? Math.max(0, num) : null,
                           });
                         }}
                         className="w-full px-3 py-2 rounded-[8px] border border-[#B88A3D]/40 bg-[#FAF4E9] text-sm tabular-nums"
@@ -725,15 +827,37 @@ export function AdminPromotionsTab() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold">Produits associés</label>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-semibold">Produits associés</label>
+                      <div className="inline-flex items-center gap-2 text-[11px] font-semibold">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditing({ ...editing, product_ids: products.map((p) => p.id) })
+                          }
+                          className="text-[#70452F] hover:text-[#B88A3D] underline cursor-pointer"
+                        >
+                          Tout sélectionner
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditing({ ...editing, product_ids: [] })}
+                          className="text-[#70452F]/70 hover:text-[#E32636] underline cursor-pointer"
+                        >
+                          Effacer
+                        </button>
+                      </div>
+                    </div>
                     <div className="max-h-32 overflow-y-auto p-3 rounded-[8px] border border-[#B88A3D]/35 bg-[#FAF4E9] grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                       {products.map((p) => {
-                        const checked = editing.product_ids?.includes(p.id) ?? false;
+                        const fromCategory = editing.target_category_id === p.category_id;
+                        const checked = (editing.product_ids?.includes(p.id) ?? false) || fromCategory;
                         return (
                           <label key={p.id} className="flex items-center gap-2 cursor-pointer">
                             <input
                               type="checkbox"
                               checked={checked}
+                              disabled={fromCategory}
                               onChange={(e) => {
                                 const current = editing.product_ids ?? [];
                                 const next = e.target.checked
@@ -742,12 +866,69 @@ export function AdminPromotionsTab() {
                                 setEditing({ ...editing, product_ids: next });
                               }}
                             />
-                            <span className="truncate">{p.name_fr}</span>
+                            <span className="truncate">
+                              {p.name_fr}
+                              {fromCategory ? ' (catégorie)' : ''}
+                            </span>
                           </label>
                         );
                       })}
                     </div>
                   </div>
+
+                  {hasConfiguredDiscount && (
+                    <div className="rounded-[8px] border border-[#B88A3D]/35 bg-[#FAF4E9] p-3 space-y-2">
+                      {targetedProductsForPreview.length === 0 ? (
+                        <p className="text-xs text-[#9A3412] font-medium">
+                          Sélectionnez une catégorie ciblée ou au moins un produit ci-dessus pour
+                          que cette remise mette à jour les prix du catalogue.
+                        </p>
+                      ) : (
+                        <>
+                          <p className="text-[11px] font-bold text-[#70452F]">
+                            Aperçu des prix appliqués ({targetedProductsForPreview.length} produit
+                            {targetedProductsForPreview.length > 1 ? 's' : ''}) :
+                          </p>
+                          <div className="max-h-28 overflow-y-auto divide-y divide-[#B88A3D]/15 text-xs">
+                            {targetedProductsForPreview.map((p) => {
+                              const baseKg = Number(p.price_per_kg) || 0;
+                              let newKg = baseKg;
+                              if (
+                                editing.promotional_price &&
+                                editing.promotional_price > 0 &&
+                                editing.promotional_price < baseKg
+                              ) {
+                                newKg = Number(editing.promotional_price);
+                              } else if (editing.discount_percentage && editing.discount_percentage > 0) {
+                                newKg =
+                                  Math.round(
+                                    baseKg * (1 - editing.discount_percentage / 100) * 100
+                                  ) / 100;
+                              }
+                              return (
+                                <div
+                                  key={p.id}
+                                  className="py-1 flex items-center justify-between gap-2 tabular-nums"
+                                >
+                                  <span className="truncate text-[#331D12] font-medium">
+                                    {p.name_fr}
+                                  </span>
+                                  <span className="shrink-0">
+                                    <span className="text-[#70452F]/60 line-through me-1.5">
+                                      {formatMad(baseKg, 'fr')}
+                                    </span>
+                                    <span className="text-[#E32636] font-bold">
+                                      {formatMad(newKg, 'fr')} / kg
+                                    </span>
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

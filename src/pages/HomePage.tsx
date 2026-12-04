@@ -1,9 +1,11 @@
-import { Flame, Heart } from 'lucide-react';
+import { ArrowRight, Flame, Heart, PackagePlus } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ProductCarouselRow } from '../components/ProductCarouselRow';
 import { ProductModal } from '../components/ProductModal';
 import { PromoCarousel } from '../components/PromoCarousel';
-import { ZelligeDivider, ZelligePatternBg } from '../components/ZelligeDecor';
+import { buttonClasses } from '../components/ui/Button';
+import { ZelligeDivider } from '../components/ZelligeDecor';
 import { useApp } from '../context/AppContext';
 import type { Category, Product } from '../types';
 import { isPromotionCurrentlyValid } from '../utils/assortmentMath';
@@ -132,29 +134,39 @@ export function HomePage() {
         {storeName} — {t.hero.kicker}
       </h1>
 
-      {/* 1. Promotional Image Slider framed with subtle curved Moroccan top band */}
-      <div className="relative">
-        <div
-          aria-hidden="true"
-          className="relative overflow-hidden h-9 sm:h-12 bg-gradient-to-b from-[#563321] to-[#70452F] rounded-b-[26px] -mb-7 sm:-mb-9 border-b border-[#B88A3D]/40"
+      {/* 1. Promotional Image Slider */}
+      <PromoCarousel
+        promotions={validPromotions}
+        language={language}
+        isLoading={isLoadingCatalog}
+        hasLoaded={hasCatalogLoaded}
+        labels={{
+          sliderLabel: t.home.sliderLabel,
+          prevSlide: t.home.prevSlide,
+          nextSlide: t.home.nextSlide,
+          goToSlide: t.home.goToSlide,
+          slideOf: t.home.slideOf,
+        }}
+      />
+
+      {/* Custom Assortment Builder CTA */}
+      <div className="max-w-6xl mx-auto px-3 sm:px-6">
+        <Link
+          to="/assortment"
+          className={buttonClasses({
+            variant: 'brown',
+            size: 'lg',
+            fullWidth: true,
+            className:
+              'h-12 sm:h-13 rounded-[14px] border border-[#B88A3D]/60 shadow-sm text-sm sm:text-base justify-between px-5 sm:px-6',
+          })}
         >
-          <ZelligePatternBg variant="dark" />
-        </div>
-        <div className="relative z-10">
-          <PromoCarousel
-            promotions={validPromotions}
-            language={language}
-            isLoading={isLoadingCatalog}
-            hasLoaded={hasCatalogLoaded}
-            labels={{
-              sliderLabel: t.home.sliderLabel,
-              prevSlide: t.home.prevSlide,
-              nextSlide: t.home.nextSlide,
-              goToSlide: t.home.goToSlide,
-              slideOf: t.home.slideOf,
-            }}
-          />
-        </div>
+          <span className="inline-flex items-center gap-2.5 min-w-0">
+            <PackagePlus className="w-5 h-5 text-[#E8C885] shrink-0" aria-hidden="true" />
+            <span className="truncate">{t.home.composeAssortmentBtn}</span>
+          </span>
+          <ArrowRight className="w-4 h-4 text-[#E8C885] rtl:rotate-180 shrink-0" aria-hidden="true" />
+        </Link>
       </div>
 
       {showCatalogSkeletons ? (

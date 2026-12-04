@@ -4,11 +4,17 @@ import { useApp } from '../../context/AppContext';
 import {
   deleteCategory,
   deleteProduct,
+  syncProductPromotionLinks,
   uploadAssetToStorage,
   upsertCategory,
   upsertProduct,
 } from '../../services/catalogService';
 import type { Category, Product, SellingMode } from '../../types';
+import {
+  formatMad,
+  getEffectivePricePerKg,
+  getEffectiveUnitPrice,
+} from '../../utils/assortmentMath';
 import {
   extractErrorMessage,
   sanitizeSlug,
@@ -225,22 +231,28 @@ export function AdminCategoriesTab() {
 
             {error && <p className="text-xs text-[#E32636]">{error}</p>}
 
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <SafeImage
                 src={editing.image_url}
                 alt="Aperçu"
-                className="w-20 h-20 rounded-[8px] object-cover border border-[#B88A3D]/40"
+                className="w-44 aspect-[16/6] rounded-[12px] object-contain bg-[#F3E9D8] border border-[#B88A3D]/40 shrink-0"
               />
-              <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[8px] border border-[#B88A3D]/45 bg-[#F3E9D8] text-xs font-semibold text-[#70452F] cursor-pointer">
-                <Upload className="w-3.5 h-3.5" />
-                <span>{uploading ? 'Upload...' : 'Télécharger une image'}</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleUpload}
-                  className="hidden"
-                />
-              </label>
+              <div className="space-y-1.5">
+                <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[8px] border border-[#B88A3D]/45 bg-[#F3E9D8] text-xs font-semibold text-[#70452F] cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{uploading ? 'Upload...' : 'Télécharger une image'}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleUpload}
+                    className="hidden"
+                  />
+                </label>
+                <p className="text-[11px] text-[#70452F]/85">
+                  Taille recommandée : <strong className="text-[#331D12]">1600 × 600 px</strong>{' '}
+                  (format paysage <strong>16:6</strong> · JPG, PNG ou WebP · max 5 Mo).
+                </p>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -368,14 +380,78 @@ export function AdminCategoriesTab() {
 // 2. PRODUCTS TAB
 // =============================================================================
 export function AdminProductsTab() {
-  const { products, categories, refreshCatalog } = useApp();
+  const { products, categories, promotions, refreshCatalog } = useApp();
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState('all');
   const [editing, setEditing] = useState<Partial<Product> | null>(null);
+  const [selectedPromoIds, setSelectedPromoIds] = useState<string[]>([]);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const openProductEditor = (prod: Partial<Product>) => {
+    setError(null);
+    setEditing(prod);
+    if (prod.id) {
+      setSelectedPromoIds(
+        promotions.filter((pr) => pr.product_ids?.includes(prod.id!)).map((pr) => pr.id)
+      );
+    } else {
+      setSelectedPromoIds([]);
+    }
+  };
+
+  const liveSimulatedPromotions = useMemo(() => {
+    if (!editing) return promotions;
+    const tempId = editing.id || '__draft_product__';
+    const selectedSet = new Set(selectedPromoIds);
+    return promotions.map((pr) => {
+      const existingIds = (pr.product_ids ?? []).filter((id) => id !== tempId);
+      return {
+        ...pr,
+        product_ids: selectedSet.has(pr.id) ? [...existingIds, tempId] : existingIds,
+      };
+    });
+  }, [editing, promotions, selectedPromoIds]);
+
+  const livePricingPreview = useMemo(() => {
+    if (!editing) return null;
+    const draftProduct: Product = {
+      id: editing.id || '__draft_product__',
+      category_id: editing.category_id || '',
+      slug: editing.slug || 'draft',
+      name_fr: editing.name_fr || '',
+      name_ar: editing.name_ar || '',
+      name_en: editing.name_en || '',
+      description_fr: '',
+      description_ar: '',
+      description_en: '',
+      ingredients_fr: '',
+      ingredients_ar: '',
+      ingredients_en: '',
+      calories_per_100g: null,
+      nutrition_notes: '',
+      image_url: '',
+      selling_mode: editing.selling_mode || 'both',
+      price_per_kg: Number(editing.price_per_kg) || 0,
+      unit_price: Number(editing.unit_price) || 0,
+      unit_label_fr: editing.unit_label_fr || '',
+      unit_label_ar: editing.unit_label_ar || '',
+      unit_label_en: editing.unit_label_en || '',
+      unit_weight_grams: Number(editing.unit_weight_grams) || 500,
+      min_weight_grams: Number(editing.min_weight_grams) || 250,
+      weight_step_grams: Number(editing.weight_step_grams) || 50,
+      is_available: true,
+      is_featured: false,
+      is_popular: false,
+      is_seasonal: false,
+      allow_in_assortment: true,
+    };
+    const kgInfo = getEffectivePricePerKg(draftProduct, liveSimulatedPromotions);
+    const unitInfo = getEffectiveUnitPrice(draftProduct, liveSimulatedPromotions);
+    return { kgInfo, unitInfo };
+  }, [editing, liveSimulatedPromotions]);
 
   const categoryMap = useMemo(
     () => new Map(categories.map((c) => [c.id, c])),
@@ -430,7 +506,8 @@ export function AdminProductsTab() {
         editing.slug?.trim()
           ? sanitizeSlug(editing.slug, 'produit')
           : `${sanitizeSlug(editing.name_fr || 'produit', 'produit')}-${Date.now().toString().slice(-4)}`;
-      await upsertProduct({ ...editing, slug });
+      const saved = await upsertProduct({ ...editing, slug });
+      await syncProductPromotionLinks(saved.id, selectedPromoIds);
       await refreshCatalog();
       setEditing(null);
     } catch (err) {
@@ -478,7 +555,7 @@ export function AdminProductsTab() {
           variant="primary"
           size="md"
           onClick={() =>
-            setEditing({
+            openProductEditor({
               category_id: categories[0]?.id || '',
               name_fr: '',
               name_ar: '',
@@ -527,7 +604,16 @@ export function AdminProductsTab() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#B88A3D]/20">
-            {filtered.map((prod) => (
+            {filtered.map((prod) => {
+              const { pricePerKg, originalPricePerKg, activePromo } = getEffectivePricePerKg(
+                prod,
+                promotions
+              );
+              const { unitPrice, originalUnitPrice } = getEffectiveUnitPrice(prod, promotions);
+              const hasKgPromo = originalPricePerKg > pricePerKg;
+              const hasUnitPromo = originalUnitPrice > unitPrice;
+
+              return (
               <tr key={prod.id} className="hover:bg-[#F3E9D8]">
                 <td className="py-3 px-4">
                   <div className="flex items-center gap-3">
@@ -546,9 +632,36 @@ export function AdminProductsTab() {
                   {categoryMap.get(prod.category_id)?.name_fr || '—'}
                 </td>
                 <td className="py-3 px-4 text-end tabular-nums font-medium">
-                  {prod.price_per_kg} DH
+                  {hasKgPromo ? (
+                    <div className="inline-flex flex-col items-end">
+                      <span className="text-[#E32636] font-bold">
+                        {formatMad(pricePerKg, 'fr')}
+                        {activePromo?.discount_percentage
+                          ? ` (-${Math.round(activePromo.discount_percentage)}%)`
+                          : ''}
+                      </span>
+                      <span className="text-[11px] text-[#70452F]/60 line-through">
+                        {formatMad(originalPricePerKg, 'fr')}
+                      </span>
+                    </div>
+                  ) : (
+                    <span>{formatMad(prod.price_per_kg, 'fr')}</span>
+                  )}
                 </td>
-                <td className="py-3 px-4 text-end tabular-nums">{prod.unit_price} DH</td>
+                <td className="py-3 px-4 text-end tabular-nums">
+                  {hasUnitPromo ? (
+                    <div className="inline-flex flex-col items-end">
+                      <span className="text-[#E32636] font-bold">
+                        {formatMad(unitPrice, 'fr')}
+                      </span>
+                      <span className="text-[11px] text-[#70452F]/60 line-through">
+                        {formatMad(originalUnitPrice, 'fr')}
+                      </span>
+                    </div>
+                  ) : (
+                    <span>{formatMad(prod.unit_price, 'fr')}</span>
+                  )}
+                </td>
                 <td className="py-3 px-4 text-center text-xs">
                   <span
                     className={
@@ -562,7 +675,7 @@ export function AdminProductsTab() {
                   <div className="inline-flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setEditing(prod)}
+                      onClick={() => openProductEditor(prod)}
                       className="p-1.5 rounded-[6px] border border-[#B88A3D]/40 bg-[#F3E9D8] hover:border-[#70452F] text-[#70452F] cursor-pointer"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
@@ -601,7 +714,8 @@ export function AdminProductsTab() {
                   </div>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -627,22 +741,28 @@ export function AdminProductsTab() {
 
             {error && <p className="text-xs text-[#E32636]">{error}</p>}
 
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <SafeImage
                 src={editing.image_url}
                 alt="Aperçu"
-                className="w-20 h-20 rounded-[8px] object-cover border border-[#B88A3D]/40"
+                className="w-28 aspect-[4/3] rounded-[10px] object-cover border border-[#B88A3D]/40 shrink-0"
               />
-              <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[8px] border border-[#B88A3D]/45 bg-[#F3E9D8] text-xs font-semibold text-[#70452F] cursor-pointer">
-                <Upload className="w-3.5 h-3.5" />
-                <span>{uploading ? 'Upload...' : 'Image du produit'}</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleUpload}
-                  className="hidden"
-                />
-              </label>
+              <div className="space-y-1.5">
+                <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[8px] border border-[#B88A3D]/45 bg-[#F3E9D8] text-xs font-semibold text-[#70452F] cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{uploading ? 'Upload...' : 'Image du produit'}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleUpload}
+                    className="hidden"
+                  />
+                </label>
+                <p className="text-[11px] text-[#70452F]/85">
+                  Taille recommandée : <strong className="text-[#331D12]">1200 × 900 px</strong>{' '}
+                  (format <strong>4:3</strong> · JPG, PNG ou WebP · max 5 Mo).
+                </p>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -809,6 +929,78 @@ export function AdminProductsTab() {
                   className="w-full px-3 py-2 rounded-[8px] border border-[#B88A3D]/40 bg-[#F3E9D8] text-sm tabular-nums"
                 />
               </div>
+            </div>
+
+            {/* Logical Link: Promotions Applied to Product Pricing */}
+            <div className="rounded-[10px] border border-[#B88A3D]/35 bg-[#F3E9D8]/80 p-3.5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#70452F]">
+                  Promotions associées &amp; calcul du prix remisé
+                </span>
+                {livePricingPreview &&
+                (livePricingPreview.kgInfo.originalPricePerKg >
+                  livePricingPreview.kgInfo.pricePerKg ||
+                  livePricingPreview.unitInfo.originalUnitPrice >
+                    livePricingPreview.unitInfo.unitPrice) ? (
+                  <span className="text-xs font-bold text-[#E32636] tabular-nums">
+                    Affiché : {formatMad(livePricingPreview.kgInfo.pricePerKg, 'fr')} / kg ·{' '}
+                    {formatMad(livePricingPreview.unitInfo.unitPrice, 'fr')} / boîte
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-[#70452F]/75">
+                    Aucune remise active appliquée
+                  </span>
+                )}
+              </div>
+
+              {promotions.length === 0 ? (
+                <p className="text-xs text-[#70452F]/80">
+                  Aucune promotion enregistrée pour le moment.
+                </p>
+              ) : (
+                <div className="max-h-32 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  {promotions.map((pr) => {
+                    const inheritedFromCat =
+                      Boolean(editing.category_id) && pr.target_category_id === editing.category_id;
+                    const checked = selectedPromoIds.includes(pr.id) || inheritedFromCat;
+                    const promoLabel =
+                      pr.title || pr.title_fr || pr.title_en || 'Offre promotionnelle';
+                    const remiseTag = pr.discount_percentage
+                      ? `-${Math.round(pr.discount_percentage)}%`
+                      : pr.promotional_price
+                      ? `${formatMad(pr.promotional_price, 'fr')}/kg`
+                      : 'Visuelle';
+                    return (
+                      <label
+                        key={pr.id}
+                        className="flex items-center justify-between gap-2 p-2 rounded-[8px] border border-[#B88A3D]/25 bg-[#FAF4E9] cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={inheritedFromCat}
+                            onChange={(e) => {
+                              setSelectedPromoIds((prev) =>
+                                e.target.checked
+                                  ? [...prev, pr.id]
+                                  : prev.filter((id) => id !== pr.id)
+                              );
+                            }}
+                          />
+                          <span className="truncate font-medium text-[#331D12]">
+                            {promoLabel}
+                            {inheritedFromCat ? ' (catégorie)' : ''}
+                          </span>
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-[#E32636]/10 text-[#E32636] text-[10px] font-bold shrink-0 tabular-nums">
+                          {remiseTag}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

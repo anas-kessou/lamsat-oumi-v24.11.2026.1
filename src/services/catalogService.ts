@@ -360,7 +360,37 @@ export async function upsertProduct(product: Partial<Product> & { id?: string })
 export async function deleteProduct(id: string): Promise<void> {
   const client = assertSupabaseForAdminMutation();
   const { error } = await client.from('products').delete().eq('id', id);
-  if (error) throw error;
+  if (error) {
+    throw new Error(extractErrorMessage(error, 'Erreur lors de la suppression du produit.'));
+  }
+}
+
+export async function syncProductPromotionLinks(
+  productId: string,
+  promotionIds: string[]
+): Promise<void> {
+  const client = assertSupabaseForAdminMutation();
+  const { error: delErr } = await client
+    .from('promotion_products')
+    .delete()
+    .eq('product_id', productId);
+  if (delErr) {
+    throw new Error(extractErrorMessage(delErr, 'Impossible de mettre à jour les promotions liées.'));
+  }
+
+  const uniquePromoIds = Array.from(new Set(promotionIds.filter(Boolean)));
+  if (uniquePromoIds.length > 0) {
+    const rows = uniquePromoIds.map((promotion_id) => ({
+      promotion_id,
+      product_id: productId,
+    }));
+    const { error: insErr } = await client.from('promotion_products').insert(rows);
+    if (insErr) {
+      throw new Error(
+        extractErrorMessage(insErr, 'Impossible d’associer les promotions au produit.')
+      );
+    }
+  }
 }
 
 // =============================================================================
