@@ -6,6 +6,7 @@ interface SafeImageProps {
   alt: string;
   className?: string;
   fallbackLabel?: string;
+  hideFallbackText?: boolean;
   eager?: boolean;
   width?: number;
   height?: number;
@@ -21,6 +22,7 @@ export function SafeImage({
   alt,
   className = '',
   fallbackLabel,
+  hideFallbackText = false,
   eager = false,
   width,
   height,
@@ -43,17 +45,20 @@ export function SafeImage({
         aria-label={alt}
       >
         <svg
-          className="w-8 h-8 mb-2 opacity-65 text-[#B88A3D]"
+          className={`${hideFallbackText ? 'w-12 h-12 opacity-55' : 'w-8 h-8 mb-2 opacity-65'} text-[#B88A3D]`}
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.5"
+          aria-hidden="true"
         >
           <path d="M12 3L14.5 8.5L20 11L14.5 13.5L12 19L9.5 13.5L4 11L9.5 8.5L12 3Z" />
         </svg>
-        <span className="font-display text-sm font-semibold tracking-wide text-[#70452F] line-clamp-2">
-          {fallbackLabel || alt}
-        </span>
+        {!hideFallbackText && (
+          <span className="font-display text-sm font-semibold tracking-wide text-[#70452F] line-clamp-2">
+            {fallbackLabel || alt}
+          </span>
+        )}
       </div>
     );
   }

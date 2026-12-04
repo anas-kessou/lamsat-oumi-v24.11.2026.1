@@ -192,7 +192,7 @@ export function HomePage() {
             />
           )}
 
-          {/* 4. Top 3 Active Product Categories (up to 5 products each) */}
+          {/* 4. Top 3 Active Product Categories (large banner -> title -> carousel) */}
           {topCategorySections.map(({ category, items }) => (
             <ProductCarouselRow
               key={category.id}
@@ -202,7 +202,8 @@ export function HomePage() {
               seeAllLabel={t.home.seeAll}
               language={language}
               onSelectProduct={setSelectedProduct}
-              avatarSrc={category.image_url}
+              showBanner
+              bannerSrc={category.image_url}
             />
           ))}
         </>

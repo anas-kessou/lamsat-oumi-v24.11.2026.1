@@ -13,7 +13,8 @@ interface ProductCarouselRowProps {
   seeAllLabel: string;
   language: Language;
   onSelectProduct: (product: Product) => void;
-  avatarSrc?: string;
+  bannerSrc?: string | null;
+  showBanner?: boolean;
   icon?: React.ReactNode;
   eagerFirstRow?: boolean;
   variant?: 'default' | 'spotlight';
@@ -27,7 +28,8 @@ export function ProductCarouselRow({
   seeAllLabel,
   language,
   onSelectProduct,
-  avatarSrc,
+  bannerSrc,
+  showBanner = false,
   icon,
   eagerFirstRow = false,
   variant = 'default',
@@ -49,18 +51,24 @@ export function ProductCarouselRow({
 
   const innerContent = (
     <div className="max-w-6xl mx-auto px-3 sm:px-6 space-y-3.5 relative z-10">
+      {/* Optional Full-Width Landscape Category Banner Above Title */}
+      {showBanner && (
+        <div className="w-full aspect-[16/9] rounded-[18px] bg-[#FAF4E9] border border-[#B88A3D]/25 shadow-sm overflow-hidden flex items-center justify-center">
+          <SafeImage
+            src={bannerSrc}
+            alt={title}
+            hideFallbackText
+            width={1280}
+            height={720}
+            className="w-full h-full object-contain select-none"
+          />
+        </div>
+      )}
+
       {/* Section Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          {avatarSrc ? (
-            <SafeImage
-              src={avatarSrc}
-              alt={title}
-              width={32}
-              height={32}
-              className="w-8 h-8 rounded-[10px] object-cover border border-[#B88A3D]/45 shrink-0"
-            />
-          ) : !isSpotlight && icon ? (
+          {!showBanner && !isSpotlight && icon ? (
             <span className="shrink-0">{icon}</span>
           ) : null}
 
@@ -69,7 +77,7 @@ export function ProductCarouselRow({
               className={
                 isSpotlight
                   ? 'font-display text-2xl sm:text-3xl font-extrabold text-[#70452F] tracking-tight leading-none'
-                  : 'text-lg sm:text-xl font-extrabold text-[#331D12] tracking-tight truncate'
+                  : 'font-display text-xl sm:text-2xl font-bold text-[#331D12] tracking-tight truncate'
               }
             >
               {title}
