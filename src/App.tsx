@@ -20,6 +20,9 @@ const FavoritesPage = lazy(() =>
 const OrderHistoryPage = lazy(() =>
   import('./pages/OrderHistoryPage').then((m) => ({ default: m.OrderHistoryPage }))
 );
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
 const AdminLoginPage = lazy(() =>
   import('./pages/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage }))
 );
@@ -46,7 +49,7 @@ function PwaUpdateBanner() {
   return (
     <div
       role="status"
-      className="fixed bottom-20 md:bottom-4 start-4 z-50 max-w-sm bg-[#563321] text-[#FAF4E9] border border-[#B88A3D]/70 rounded-[10px] px-4 py-3 shadow-xl flex items-center gap-3 text-xs"
+      className="fixed bottom-20 lg:bottom-4 start-4 z-50 max-w-sm bg-[#563321] text-[#FAF4E9] border border-[#B88A3D]/70 rounded-[10px] px-4 py-3 shadow-xl flex items-center gap-3 text-xs"
     >
       <span className="flex-1 leading-snug">
         {language === 'ar'
@@ -179,6 +182,14 @@ function AppRoutes() {
           element={
             <Suspense fallback={<PageRouteSkeleton />}>
               <OrderHistoryPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/about"
+          element={
+            <Suspense fallback={<PageRouteSkeleton />}>
+              <AboutPage />
             </Suspense>
           }
         />

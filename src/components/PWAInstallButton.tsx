@@ -10,7 +10,7 @@ interface PWAInstallButtonProps {
   onAction?: () => void;
 }
 
-const INSTALL_COPY = {
+export const PWA_INSTALL_COPY = {
   fr: {
     buttonLabel: 'Installer l’app',
     shortLabel: 'Installer',
@@ -70,7 +70,7 @@ export function PWAInstallButton({ variant = 'menu', onAction }: PWAInstallButto
     return null;
   }
 
-  const copy = INSTALL_COPY[language];
+  const copy = PWA_INSTALL_COPY[language];
 
   // In the sticky top header, only surface the button when native one-tap install is ready
   // so we never show unnecessary installation prompts.

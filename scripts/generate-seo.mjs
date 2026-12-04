@@ -123,6 +123,7 @@ async function main() {
     { loc: `${siteUrl}/`, changefreq: 'weekly', priority: '1.0' },
     { loc: `${siteUrl}/catalog`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${siteUrl}/assortment`, changefreq: 'monthly', priority: '0.8' },
+    { loc: `${siteUrl}/about`, changefreq: 'monthly', priority: '0.6' },
   ];
 
   const categoryEntries = categories.map((cat) => ({

@@ -30,10 +30,22 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  @media (max-width: 767px) {
+  @media (max-width: 1023px) {
     html {
-      scroll-padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
     }
+  }
+
+  /* Native top-layer modal scroll containment (prevents page scroll behind open dialog) */
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgba(51, 29, 18, 0.52);
+    backdrop-filter: blur(4px);
   }
 
   body {

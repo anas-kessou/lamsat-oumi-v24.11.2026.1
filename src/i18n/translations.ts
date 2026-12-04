@@ -152,7 +152,43 @@ export const TRANSLATIONS: Record<
       followUs: string;
       whatsappDirect: string;
       navigation: string;
+      aboutLink: string;
       rights: string;
+    };
+    settingsMenu: {
+      openLabel: string;
+      closeLabel: string;
+      title: string;
+      subtitle: string;
+      languageTitle: string;
+      installTitle: string;
+      installIosHint: string;
+      socialTitle: string;
+      contactEmailTitle: string;
+      supportTitle: string;
+      supportAction: string;
+      aboutTitle: string;
+      aboutSubtitle: string;
+    };
+    about: {
+      pageTitle: string;
+      pageSubtitle: string;
+      storyTitle: string;
+      storyBody: string;
+      offeringsTitle: string;
+      offering1Title: string;
+      offering1Body: string;
+      offering2Title: string;
+      offering2Body: string;
+      offering3Title: string;
+      offering3Body: string;
+      contactTitle: string;
+      emailLabel: string;
+      addressLabel: string;
+      deliveryLabel: string;
+      whatsappSupportBtn: string;
+      browseCatalogCta: string;
+      buildAssortmentCta: string;
     };
   }
 > = {
@@ -325,7 +361,47 @@ export const TRANSLATIONS: Record<
       followUs: 'Réseaux sociaux',
       whatsappDirect: 'Écrire sur WhatsApp',
       navigation: 'Navigation',
+      aboutLink: 'À propos de Lamsat Oumi',
       rights: 'Tous droits réservés.',
+    },
+    settingsMenu: {
+      openLabel: 'Paramètres',
+      closeLabel: 'Fermer les paramètres',
+      title: 'Paramètres',
+      subtitle: 'Préférences, assistance & informations',
+      languageTitle: 'Langue de l’application',
+      installTitle: 'Application mobile',
+      installIosHint: 'Astuce Safari : appuyez sur Partager puis « Sur l’écran d’accueil ».',
+      socialTitle: 'Nous suivre',
+      contactEmailTitle: 'E-mail de contact',
+      supportTitle: 'Assistance client',
+      supportAction: 'Contacter le support sur WhatsApp',
+      aboutTitle: 'À propos de Lamsat Oumi',
+      aboutSubtitle: 'Notre savoir-faire et nos coordonnées',
+    },
+    about: {
+      pageTitle: 'À propos de Lamsat Oumi',
+      pageSubtitle: 'Pâtisserie marocaine faite maison & traiteur salé préparés à la commande.',
+      storyTitle: 'L’esprit Lamsat Oumi',
+      storyBody:
+        'Lamsat Oumi est une maison dédiée aux saveurs authentiques du fait-maison marocain. Chaque gâteau aux amandes, biscuit traditionnel ou assortiment salé est pensé pour accompagner vos moments en famille, fêtes et réceptions avec simplicité et soin.',
+      offeringsTitle: 'Ce que nous proposons',
+      offering1Title: 'Pâtisseries & salés faits maison',
+      offering1Body:
+        'Découvrez une sélection de pâtisseries marocaines sucrées et de mignardises salées disponibles au poids ou à la boîte.',
+      offering2Title: 'Assortiments sur mesure (1 kg à 6 kg)',
+      offering2Body:
+        'Composez facilement votre propre coffret multi-catégories selon le poids souhaité avec calcul transparent en temps réel.',
+      offering3Title: 'Commande humaine via WhatsApp',
+      offering3Body:
+        'Préparez votre panier ou votre boîte personnalisée sur l’application, puis échangez directement avec nous sur WhatsApp.',
+      contactTitle: 'Coordonnées & Support',
+      emailLabel: 'E-mail',
+      addressLabel: 'Localisation',
+      deliveryLabel: 'Livraison',
+      whatsappSupportBtn: 'Contacter le support WhatsApp',
+      browseCatalogCta: 'Parcourir les produits',
+      buildAssortmentCta: 'Composer un assortiment',
     },
   },
   ar: {
@@ -497,7 +573,47 @@ export const TRANSLATIONS: Record<
       followUs: 'حساباتنا الاجتماعية',
       whatsappDirect: 'مراسلة واتساب',
       navigation: 'روابط سريعة',
+      aboutLink: 'حول لمسة أمي',
       rights: 'جميع الحقوق محفوظة.',
+    },
+    settingsMenu: {
+      openLabel: 'الإعدادات',
+      closeLabel: 'إغلاق الإعدادات',
+      title: 'الإعدادات',
+      subtitle: 'التفضيلات والدعم ومعلومات التطبيق',
+      languageTitle: 'لغة التطبيق',
+      installTitle: 'تطبيق الهاتف',
+      installIosHint: 'على الآيفون: اضغط على مشاركة ثم «إضافة إلى الشاشة الرئيسية».',
+      socialTitle: 'حساباتنا الاجتماعية',
+      contactEmailTitle: 'البريد الإلكتروني للتواصل',
+      supportTitle: 'دعم الزبائن',
+      supportAction: 'التواصل مع الدعم عبر واتساب',
+      aboutTitle: 'حول لمسة أمي',
+      aboutSubtitle: 'تعرف على تطبيقنا ومعلومات التواصل',
+    },
+    about: {
+      pageTitle: 'حول لمسة أمي',
+      pageSubtitle: 'حلويات ومملحات مغربية منزلية محضّرة خصيصاً لطلبكم.',
+      storyTitle: 'ما هي لمسة أمي؟',
+      storyBody:
+        'لمسة أمي مساحة مخصصة لتقديم الحلويات المغربية الأصيلة والمملحات المنزلية المحضّرة بعناية، لتناسب جمعاتكم العائلية وأعيادكم ومناسباتكم بتجربة طلب سهلة ومباشرة.',
+      offeringsTitle: 'تجربتنا وما نقدمه',
+      offering1Title: 'حلويات ومملحات منزلية',
+      offering1Body:
+        'تشكيلة متنوعة من الحلويات المغربية التقليدية والمملحات المتوفرة حسب الوزن أو بالعلبة.',
+      offering2Title: 'تشكيلة مخصصة (من 1 كلغ إلى 6 كلغ)',
+      offering2Body:
+        'صمّموا علبتكم الخاصة ووزّعوا الأوزان بين الفئات والمنتجات بسهولة مع احتساب تلقائي للسعر.',
+      offering3Title: 'طلب مباشر عبر واتساب',
+      offering3Body:
+        'جهّزوا طلبكم داخل التطبيق ثم تواصلوا معنا مباشرة عبر واتساب لتأكيد التفاصيل والتوصيل.',
+      contactTitle: 'معلومات التواصل والدعم',
+      emailLabel: 'البريد الإلكتروني',
+      addressLabel: 'العنوان',
+      deliveryLabel: 'التوصيل',
+      whatsappSupportBtn: 'مراسلة الدعم عبر واتساب',
+      browseCatalogCta: 'تصفح المنتجات',
+      buildAssortmentCta: 'تكوين تشكيلة مخصصة',
     },
   },
   en: {
@@ -669,7 +785,47 @@ export const TRANSLATIONS: Record<
       followUs: 'Social Media',
       whatsappDirect: 'Message on WhatsApp',
       navigation: 'Navigation',
+      aboutLink: 'About Lamsat Oumi',
       rights: 'All rights reserved.',
+    },
+    settingsMenu: {
+      openLabel: 'Settings',
+      closeLabel: 'Close settings',
+      title: 'Settings',
+      subtitle: 'Preferences, support & store details',
+      languageTitle: 'Language',
+      installTitle: 'Mobile App',
+      installIosHint: 'Safari tip: tap Share, then "Add to Home Screen".',
+      socialTitle: 'Follow us',
+      contactEmailTitle: 'Contact email',
+      supportTitle: 'Customer support',
+      supportAction: 'Message support on WhatsApp',
+      aboutTitle: 'About Lamsat Oumi',
+      aboutSubtitle: 'Learn more about our home kitchen & ordering',
+    },
+    about: {
+      pageTitle: 'About Lamsat Oumi',
+      pageSubtitle: 'Homemade Moroccan pastries & savory catering crafted to order.',
+      storyTitle: 'What is Lamsat Oumi?',
+      storyBody:
+        'Lamsat Oumi brings homemade Moroccan pastries and artisanal savory catering into a simple mobile ordering experience for family gatherings, celebrations, and everyday hospitality.',
+      offeringsTitle: 'What We Offer',
+      offering1Title: 'Homemade Moroccan Pastries & Savory Catering',
+      offering1Body:
+        'Browse almond pastries, traditional cakes, biscuits, and savory bites sold by weight or convenient boxes.',
+      offering2Title: 'Custom Assortments (1 kg to 6 kg)',
+      offering2Body:
+        'Compose your own multi-category box by exact weight with automatic or manual distribution and instant pricing.',
+      offering3Title: 'Direct WhatsApp Ordering',
+      offering3Body:
+        'Prepare your cart or custom box in the app, then connect directly with us on WhatsApp to finalize your order.',
+      contactTitle: 'Contact & Support',
+      emailLabel: 'Email',
+      addressLabel: 'Location',
+      deliveryLabel: 'Delivery',
+      whatsappSupportBtn: 'Contact WhatsApp Support',
+      browseCatalogCta: 'Browse products',
+      buildAssortmentCta: 'Build custom assortment',
     },
   },
 };

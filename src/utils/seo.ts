@@ -256,6 +256,19 @@ export function buildRouteSeoMetadata(params: {
       name: language === 'ar' ? 'تشكيلة مخصصة' : language === 'en' ? 'Assortment' : 'Assortiment',
       item: canonicalUrl,
     });
+  } else if (pathname === '/about') {
+    canonicalUrl = `${baseUrl}/about`;
+    title =
+      language === 'ar'
+        ? `حول ${storeName}`
+        : language === 'en'
+        ? `About ${storeName} — Moroccan Pastries & Catering`
+        : `À propos de ${storeName} — Pâtisserie Marocaine & Traiteur`;
+    description = businessDesc || description;
+    breadcrumbs.push({
+      name: language === 'ar' ? 'حول لمسة أمي' : language === 'en' ? 'About' : 'À propos',
+      item: canonicalUrl,
+    });
   } else if (pathname === '/favorites') {
     canonicalUrl = `${baseUrl}/favorites`;
     robots = 'noindex, nofollow';

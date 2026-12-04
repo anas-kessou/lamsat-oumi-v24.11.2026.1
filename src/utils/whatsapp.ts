@@ -270,3 +270,17 @@ export function buildGeneralContactMessage(
   }
   return `Bonjour ${brandName} ! 🌸\nJe souhaite échanger avec vous au sujet de vos pâtisseries et commandes sur mesure.`;
 }
+
+export function buildWhatsappSupportMessage(
+  settings: ApplicationSettings,
+  language: Language
+): string {
+  const brandName = getLocalizedStoreName(settings.store_name, language);
+  if (language === 'ar') {
+    return `السلام عليكم، أحتاج إلى المساعدة بخصوص تطبيق ${brandName}.`;
+  }
+  if (language === 'en') {
+    return `Hello, I need assistance with the ${brandName} application.`;
+  }
+  return `Bonjour, j'ai besoin d'aide concernant l'application ${brandName}.`;
+}
