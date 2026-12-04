@@ -53,7 +53,7 @@ export function ProductCarouselRow({
     <div className="max-w-6xl mx-auto px-3 sm:px-6 space-y-3.5 relative z-10">
       {/* Optional Full-Width Landscape Category Banner Above Title */}
       {showBanner && (
-        <div className="w-full aspect-[16/9] rounded-[18px] bg-[#FAF4E9] border border-[#B88A3D]/25 shadow-sm overflow-hidden flex items-center justify-center">
+        <div className="w-full aspect-[16/6] rounded-[30px] bg-[#FAF4E9] border border-[#B88A3D]/25 shadow-sm overflow-hidden flex items-center justify-center">
           <SafeImage
             src={bannerSrc}
             alt={title}

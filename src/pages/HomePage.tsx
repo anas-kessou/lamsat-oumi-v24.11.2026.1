@@ -1,9 +1,9 @@
 import { Flame, Heart } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { ProductCarouselRow } from '../components/ProductCarouselRow';
 import { ProductModal } from '../components/ProductModal';
 import { PromoCarousel } from '../components/PromoCarousel';
-import { ZelligePatternBg } from '../components/ZelligeDecor';
+import { ZelligeDivider, ZelligePatternBg } from '../components/ZelligeDecor';
 import { useApp } from '../context/AppContext';
 import type { Category, Product } from '../types';
 import { isPromotionCurrentlyValid } from '../utils/assortmentMath';
@@ -181,30 +181,37 @@ export function HomePage() {
 
           {/* 3. Favourites (Conditional: >= 3 saved products, max 5 displayed) */}
           {favoriteProducts.length >= 3 && (
-            <ProductCarouselRow
-              title={t.home.favoritesTitle}
-              products={favoriteProducts}
-              seeAllTo="/favorites"
-              seeAllLabel={t.home.seeAll}
-              language={language}
-              onSelectProduct={setSelectedProduct}
-              icon={<Heart className="w-5 h-5 fill-[#E32636] text-[#E32636]" />}
-            />
+            <>
+              <ProductCarouselRow
+                title={t.home.favoritesTitle}
+                products={favoriteProducts}
+                seeAllTo="/favorites"
+                seeAllLabel={t.home.seeAll}
+                language={language}
+                onSelectProduct={setSelectedProduct}
+                icon={<Heart className="w-5 h-5 fill-[#E32636] text-[#E32636]" />}
+              />
+              {topCategorySections.length > 0 && (
+                <ZelligeDivider className="max-w-6xl opacity-80" />
+              )}
+            </>
           )}
 
           {/* 4. Top 3 Active Product Categories (large banner -> title -> carousel) */}
-          {topCategorySections.map(({ category, items }) => (
-            <ProductCarouselRow
-              key={category.id}
-              title={getLocalizedName(category, language)}
-              products={items}
-              seeAllTo={`/catalog?category=${encodeURIComponent(category.slug)}`}
-              seeAllLabel={t.home.seeAll}
-              language={language}
-              onSelectProduct={setSelectedProduct}
-              showBanner
-              bannerSrc={category.image_url}
-            />
+          {topCategorySections.map(({ category, items }, index) => (
+            <Fragment key={category.id}>
+              {index > 0 && <ZelligeDivider className="max-w-6xl opacity-80" />}
+              <ProductCarouselRow
+                title={getLocalizedName(category, language)}
+                products={items}
+                seeAllTo={`/catalog?category=${encodeURIComponent(category.slug)}`}
+                seeAllLabel={t.home.seeAll}
+                language={language}
+                onSelectProduct={setSelectedProduct}
+                showBanner
+                bannerSrc={category.image_url}
+              />
+            </Fragment>
           ))}
         </>
       )}
