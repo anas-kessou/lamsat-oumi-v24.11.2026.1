@@ -9,6 +9,7 @@ import {
 } from '../../services/catalogService';
 import type { ApplicationSettings, Language } from '../../types';
 import {
+  extractErrorMessage,
   isSafeImageSrc,
   isValidEmail,
   sanitizeSingleLine,
@@ -84,7 +85,7 @@ export function AdminSettingsTab() {
       const url = await uploadAssetToStorage('brand-assets', file);
       setForm((prev) => ({ ...prev, logo_url: url }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur lors du téléchargement du logo.');
+      setError(extractErrorMessage(err, 'Erreur lors du téléchargement du logo.'));
     } finally {
       setUploadingLogo(false);
     }
@@ -156,7 +157,7 @@ export function AdminSettingsTab() {
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 3000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur lors de la sauvegarde.');
+      setError(extractErrorMessage(err, 'Erreur lors de la sauvegarde.'));
     } finally {
       setSaving(false);
     }
@@ -186,7 +187,7 @@ export function AdminSettingsTab() {
       setTimeout(() => setPasswordSavedNotice(false), 3500);
     } catch (err) {
       setPasswordError(
-        err instanceof Error ? err.message : 'Erreur lors de la mise à jour du mot de passe.'
+        extractErrorMessage(err, 'Erreur lors de la mise à jour du mot de passe.')
       );
     } finally {
       setPasswordSaving(false);

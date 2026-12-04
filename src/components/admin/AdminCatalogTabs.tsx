@@ -10,6 +10,7 @@ import {
 } from '../../services/catalogService';
 import type { Category, Product, SellingMode } from '../../types';
 import {
+  extractErrorMessage,
   sanitizeSlug,
   validateImageUploadFile,
 } from '../../utils/security';
@@ -56,7 +57,7 @@ export function AdminCategoriesTab() {
       const url = await uploadAssetToStorage('category-images', file);
       setEditing({ ...editing, image_url: url });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur upload image.');
+      setError(extractErrorMessage(err, 'Erreur upload image.'));
     } finally {
       setUploading(false);
     }
@@ -73,7 +74,7 @@ export function AdminCategoriesTab() {
       await refreshCatalog();
       setEditing(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur de sauvegarde.');
+      setError(extractErrorMessage(err, 'Erreur de sauvegarde.'));
     } finally {
       setSaving(false);
     }
@@ -86,7 +87,7 @@ export function AdminCategoriesTab() {
       await refreshCatalog();
       setConfirmDeleteId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur lors de la suppression.');
+      setError(extractErrorMessage(err, 'Erreur lors de la suppression.'));
     }
   };
 
@@ -409,7 +410,7 @@ export function AdminProductsTab() {
       const url = await uploadAssetToStorage('product-images', file);
       setEditing({ ...editing, image_url: url });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur upload.');
+      setError(extractErrorMessage(err, 'Erreur upload.'));
     } finally {
       setUploading(false);
     }
@@ -433,7 +434,7 @@ export function AdminProductsTab() {
       await refreshCatalog();
       setEditing(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur de sauvegarde.');
+      setError(extractErrorMessage(err, 'Erreur de sauvegarde.'));
     } finally {
       setSaving(false);
     }
@@ -578,7 +579,7 @@ export function AdminProductsTab() {
                               await refreshCatalog();
                               setConfirmDeleteId(null);
                             } catch (err) {
-                              setError(err instanceof Error ? err.message : 'Erreur lors de la suppression.');
+                              setError(extractErrorMessage(err, 'Erreur lors de la suppression.'));
                             }
                           }}
                         >

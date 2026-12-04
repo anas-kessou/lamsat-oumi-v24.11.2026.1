@@ -25,7 +25,7 @@ import {
   getPromotionScheduleStatus,
   type PromotionScheduleStatus,
 } from '../../utils/assortmentMath';
-import { validateImageUploadFile } from '../../utils/security';
+import { extractErrorMessage, validateImageUploadFile } from '../../utils/security';
 import { SafeImage } from '../SafeImage';
 import { Button } from '../ui/Button';
 
@@ -231,7 +231,7 @@ export function AdminPromotionsTab() {
       );
       closeEditor();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur lors de la sauvegarde.');
+      setError(extractErrorMessage(err, 'Erreur lors de la sauvegarde.'));
     } finally {
       setSaving(false);
     }
@@ -245,7 +245,7 @@ export function AdminPromotionsTab() {
       await setPromotionActiveStatus(promo.id, !promo.is_active);
       await refreshCatalog();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible de modifier le statut.');
+      setError(extractErrorMessage(err, 'Impossible de modifier le statut.'));
     } finally {
       setBusyId(null);
     }
@@ -271,7 +271,7 @@ export function AdminPromotionsTab() {
       await updatePromotionOrders(updates);
       await refreshCatalog();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible de réorganiser les bannières.');
+      setError(extractErrorMessage(err, 'Impossible de réorganiser les bannières.'));
     } finally {
       setBusyId(null);
     }
@@ -287,7 +287,7 @@ export function AdminPromotionsTab() {
       setConfirmDeleteId(null);
       setNotice('Promotion et fichier image supprimés.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur lors de la suppression.');
+      setError(extractErrorMessage(err, 'Erreur lors de la suppression.'));
     } finally {
       setBusyId(null);
     }

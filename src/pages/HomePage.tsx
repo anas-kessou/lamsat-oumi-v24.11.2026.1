@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { ProductCarouselRow } from '../components/ProductCarouselRow';
 import { ProductModal } from '../components/ProductModal';
 import { PromoCarousel } from '../components/PromoCarousel';
+import { ZelligePatternBg } from '../components/ZelligeDecor';
 import { useApp } from '../context/AppContext';
 import type { Category, Product } from '../types';
 import { isPromotionCurrentlyValid } from '../utils/assortmentMath';
@@ -126,25 +127,35 @@ export function HomePage() {
   const showCatalogSkeletons = isLoadingCatalog && !hasCatalogLoaded && products.length === 0;
 
   return (
-    <div className="space-y-7 sm:space-y-9 pb-10">
+    <div className="space-y-6 sm:space-y-8 pb-8">
       <h1 className="sr-only">
         {storeName} — {t.hero.kicker}
       </h1>
 
-      {/* 1. Promotional Image Slider */}
-      <PromoCarousel
-        promotions={validPromotions}
-        language={language}
-        isLoading={isLoadingCatalog}
-        hasLoaded={hasCatalogLoaded}
-        labels={{
-          sliderLabel: t.home.sliderLabel,
-          prevSlide: t.home.prevSlide,
-          nextSlide: t.home.nextSlide,
-          goToSlide: t.home.goToSlide,
-          slideOf: t.home.slideOf,
-        }}
-      />
+      {/* 1. Promotional Image Slider framed with subtle curved Moroccan top band */}
+      <div className="relative">
+        <div
+          aria-hidden="true"
+          className="relative overflow-hidden h-9 sm:h-12 bg-gradient-to-b from-[#563321] to-[#70452F] rounded-b-[26px] -mb-7 sm:-mb-9 border-b border-[#B88A3D]/40"
+        >
+          <ZelligePatternBg variant="dark" />
+        </div>
+        <div className="relative z-10">
+          <PromoCarousel
+            promotions={validPromotions}
+            language={language}
+            isLoading={isLoadingCatalog}
+            hasLoaded={hasCatalogLoaded}
+            labels={{
+              sliderLabel: t.home.sliderLabel,
+              prevSlide: t.home.prevSlide,
+              nextSlide: t.home.nextSlide,
+              goToSlide: t.home.goToSlide,
+              slideOf: t.home.slideOf,
+            }}
+          />
+        </div>
+      </div>
 
       {showCatalogSkeletons ? (
         <div className="space-y-7 sm:space-y-9">
@@ -153,7 +164,7 @@ export function HomePage() {
         </div>
       ) : (
         <>
-          {/* 2. Popular Products */}
+          {/* 2. Popular Products (Highlighted Spotlight Band matching reference) */}
           {popularProducts.length > 0 && (
             <ProductCarouselRow
               title={t.home.popularTitle}
@@ -162,7 +173,8 @@ export function HomePage() {
               seeAllLabel={t.home.seeAll}
               language={language}
               onSelectProduct={setSelectedProduct}
-              icon={<Flame className="w-5 h-5 text-[#E32636]" />}
+              icon={<Flame className="w-24 h-24" />}
+              variant="spotlight"
               eagerFirstRow
             />
           )}

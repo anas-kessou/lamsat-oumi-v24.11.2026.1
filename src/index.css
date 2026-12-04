@@ -30,6 +30,12 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  @media (max-width: 767px) {
+    html {
+      scroll-padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
   body {
     background-color: var(--bg-ivory);
     color: var(--brand-espresso);

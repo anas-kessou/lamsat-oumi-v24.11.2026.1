@@ -132,6 +132,37 @@ export function isSafeImageSrc(src?: string | null): boolean {
   }
 }
 
+const EXT_TO_MIME: Record<string, 'image/jpeg' | 'image/png' | 'image/webp'> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+};
+
+/**
+ * Resolves a canonical storage MIME type (`image/jpeg`, `image/png`, `image/webp`)
+ * from a File's MIME type and extension, returning null for unsupported formats.
+ */
+export function resolveImageMimeType(
+  file: File
+): 'image/jpeg' | 'image/png' | 'image/webp' | null {
+  if (!file || typeof file.name !== 'string') return null;
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  if (!ALLOWED_IMAGE_EXTENSIONS.has(ext)) return null;
+
+  const rawMime = (file.type || '').toLowerCase().trim();
+  if (!rawMime) {
+    return EXT_TO_MIME[ext] ?? null;
+  }
+  if (rawMime === 'image/jpg' || rawMime === 'image/pjpeg') {
+    return 'image/jpeg';
+  }
+  if (ALLOWED_IMAGE_MIME_TYPES.has(rawMime)) {
+    return rawMime as 'image/jpeg' | 'image/png' | 'image/webp';
+  }
+  return null;
+}
+
 /**
  * Validates uploaded image files by MIME allowlist, extension allowlist, and size ceiling.
  * Rejects SVG (`image/svg+xml`) and non-image payloads that can execute active content.
@@ -149,13 +180,6 @@ export function validateImageUploadFile(file: File): { valid: boolean; error?: s
       error: 'L’image dépasse la taille maximale autorisée (5 Mo).',
     };
   }
-  const mime = (file.type || '').toLowerCase();
-  if (!ALLOWED_IMAGE_MIME_TYPES.has(mime)) {
-    return {
-      valid: false,
-      error: 'Format non autorisé. Utilisez uniquement JPG, PNG ou WebP.',
-    };
-  }
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
   if (!ALLOWED_IMAGE_EXTENSIONS.has(ext)) {
     return {
@@ -163,7 +187,53 @@ export function validateImageUploadFile(file: File): { valid: boolean; error?: s
       error: 'Extension de fichier non autorisée (.jpg, .jpeg, .png, .webp).',
     };
   }
+  if (!resolveImageMimeType(file)) {
+    return {
+      valid: false,
+      error: 'Format non autorisé. Utilisez uniquement JPG, PNG ou WebP.',
+    };
+  }
   return { valid: true };
+}
+
+/**
+ * Extracts a human-readable message from standard Errors as well as plain Supabase
+ * PostgrestError / StorageError objects (`{ message, code, details, hint }`).
+ */
+export function extractErrorMessage(err: unknown, fallback: string): string {
+  if (!err) return fallback;
+
+  let rawMessage = '';
+  let code = '';
+  let details = '';
+
+  if (err instanceof Error) {
+    rawMessage = err.message || '';
+  } else if (typeof err === 'object') {
+    const obj = err as Record<string, unknown>;
+    if (typeof obj.message === 'string') rawMessage = obj.message;
+    if (typeof obj.code === 'string') code = obj.code;
+    if (typeof obj.details === 'string') details = obj.details;
+  } else if (typeof err === 'string') {
+    rawMessage = err;
+  }
+
+  const trimmed = rawMessage.trim();
+  if (!trimmed) return fallback;
+
+  if (code === '42501' || /row-level security/i.test(trimmed)) {
+    return 'Accès refusé par la sécurité Supabase (RLS). Vérifiez que ce compte est enregistré comme administrateur.';
+  }
+  if (/bucket not found/i.test(trimmed)) {
+    return 'Bucket de stockage Supabase introuvable. Exécutez la configuration Storage dans supabase/schema.sql.';
+  }
+  if (code === 'PGRST204' || code === '42703') {
+    return `Schéma Supabase incomplet (${trimmed}). Exécutez la migration 20261204_image_first_promotions.sql.`;
+  }
+
+  return details && !trimmed.includes(details) && details.length < 140
+    ? `${trimmed} (${details})`
+    : trimmed;
 }
 
 /**

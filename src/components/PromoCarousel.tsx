@@ -238,11 +238,11 @@ export function PromoCarousel({
   // Reserve space while fetching from Supabase so there is zero layout shift
   if (isLoading && !hasLoaded && count === 0) {
     return (
-      <div className="max-w-6xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 pt-2 sm:pt-3">
         <div
           aria-busy="true"
           aria-label={labels.sliderLabel}
-          className="w-full aspect-[16/10] sm:aspect-[16/9] rounded-[12px] bg-[#EAE0CD] border border-[#B88A3D]/35 animate-pulse"
+          className="w-full aspect-[16/9] rounded-[18px] bg-[#EAE0CD] border border-[#B88A3D]/30 animate-pulse shadow-sm"
         />
       </div>
     );
@@ -278,16 +278,16 @@ export function PromoCarousel({
         lastUserInteractionAtRef.current = Date.now();
         userInitiatedRef.current = true;
       }}
-      className="max-w-6xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5"
+      className="relative max-w-6xl mx-auto pt-2 sm:pt-3"
     >
-      <div className="relative rounded-[12px] overflow-hidden border border-[#B88A3D]/50 bg-[#FAF4E9] shadow-md">
+      <div className="relative">
         {count > 1 && (
-          <div className="pointer-events-none absolute inset-y-0 inset-x-2 sm:inset-x-3 z-20 flex items-center justify-between">
+          <div className="pointer-events-none hidden md:flex absolute inset-y-0 inset-x-4 z-20 items-center justify-between">
             <button
               type="button"
               onClick={handlePrev}
               aria-label={labels.prevSlide}
-              className="pointer-events-auto h-10 w-10 sm:h-11 sm:w-11 rounded-[10px] bg-[#331D12]/70 hover:bg-[#331D12]/90 text-[#FAF4E9] border border-[#E8C885]/60 backdrop-blur-xs inline-flex items-center justify-center transition-colors shadow-sm cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C885]"
+              className="pointer-events-auto h-10 w-10 rounded-full bg-[#FAF4E9]/92 hover:bg-white text-[#331D12] border border-[#B88A3D]/45 backdrop-blur-xs inline-flex items-center justify-center transition-colors shadow-md cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B88A3D]"
             >
               <ChevronLeft className="w-5 h-5 rtl:rotate-180" />
             </button>
@@ -295,7 +295,7 @@ export function PromoCarousel({
               type="button"
               onClick={handleNext}
               aria-label={labels.nextSlide}
-              className="pointer-events-auto h-10 w-10 sm:h-11 sm:w-11 rounded-[10px] bg-[#331D12]/70 hover:bg-[#331D12]/90 text-[#FAF4E9] border border-[#E8C885]/60 backdrop-blur-xs inline-flex items-center justify-center transition-colors shadow-sm cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C885]"
+              className="pointer-events-auto h-10 w-10 rounded-full bg-[#FAF4E9]/92 hover:bg-white text-[#331D12] border border-[#B88A3D]/45 backdrop-blur-xs inline-flex items-center justify-center transition-colors shadow-md cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B88A3D]"
             >
               <ChevronRight className="w-5 h-5 rtl:rotate-180" />
             </button>
@@ -307,7 +307,7 @@ export function PromoCarousel({
           tabIndex={0}
           role="group"
           aria-label={labels.sliderLabel}
-          className="flex overflow-x-auto snap-x snap-mandatory overscroll-x-contain no-scrollbar touch-manipulation scroll-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B88A3D]"
+          className="flex gap-3 px-3 sm:px-6 overflow-x-auto snap-x snap-mandatory overscroll-x-contain no-scrollbar touch-manipulation scroll-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B88A3D]"
         >
           {promotions.map((promo, index) => {
             const safeSrc = isSafeImageSrc(promo.banner_image_url)
@@ -330,7 +330,9 @@ export function PromoCarousel({
                 role="group"
                 aria-roledescription="slide"
                 aria-label={`${index + 1} ${labels.slideOf} ${count}`}
-                className="w-full shrink-0 snap-center aspect-[16/10] sm:aspect-[16/9] bg-[#FAF4E9] flex items-center justify-center overflow-hidden"
+                className={`${
+                  count > 1 ? 'w-[92%] sm:w-[94%] lg:w-full' : 'w-full'
+                } shrink-0 snap-center aspect-[16/9] rounded-[18px] border border-[#B88A3D]/35 bg-[#FAF4E9] shadow-md flex items-center justify-center overflow-hidden`}
               >
                 {safeSrc && (
                   <img
@@ -357,7 +359,7 @@ export function PromoCarousel({
       {count > 1 && (
         <nav
           aria-label={labels.sliderLabel}
-          className="flex items-center justify-center gap-1 pt-2.5"
+          className="flex items-center justify-center gap-0.5 pt-2.5"
         >
           {promotions.map((promo, idx) => {
             const isActive = idx === activeIndex;
@@ -368,14 +370,14 @@ export function PromoCarousel({
                 onClick={() => handleSelectMarker(idx)}
                 aria-label={`${labels.goToSlide} ${idx + 1}`}
                 aria-current={isActive ? 'true' : undefined}
-                className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center rounded-[6px] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B88A3D]"
+                className="min-w-[24px] min-h-[24px] inline-flex items-center justify-center rounded-full cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B88A3D]"
               >
                 <span
                   aria-hidden="true"
-                  className={`block h-2.5 rounded-[4px] transition-all duration-200 ${
+                  className={`block h-1.5 rounded-full transition-all duration-200 ${
                     isActive
-                      ? 'w-7 bg-[#70452F] ring-1 ring-[#B88A3D]'
-                      : 'w-2.5 bg-[#B88A3D]/40 hover:bg-[#B88A3D]/75'
+                      ? 'w-6 bg-[#B88A3D] ring-1 ring-[#70452F]/40'
+                      : 'w-1.5 bg-[#B88A3D]/35 hover:bg-[#B88A3D]/70'
                   }`}
                 />
               </button>

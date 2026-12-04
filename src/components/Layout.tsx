@@ -1,4 +1,17 @@
-import { AlertCircle, Check, Globe, Menu, RefreshCw, ShoppingBag, X } from 'lucide-react';
+import {
+  AlertCircle,
+  Check,
+  Globe,
+  Heart,
+  History,
+  Home,
+  LayoutGrid,
+  Menu,
+  PackagePlus,
+  RefreshCw,
+  ShoppingBag,
+  X,
+} from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
@@ -45,11 +58,11 @@ export function Layout() {
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const navItems = [
-    { to: '/', label: t.nav.home },
-    { to: '/catalog', label: t.nav.catalog },
-    { to: '/assortment', label: t.nav.assortment },
-    { to: '/favorites', label: t.nav.favorites },
-    { to: '/history', label: t.nav.history },
+    { to: '/', label: t.nav.home, icon: Home },
+    { to: '/catalog', label: t.nav.catalog, icon: LayoutGrid },
+    { to: '/assortment', label: t.nav.assortment, icon: PackagePlus },
+    { to: '/favorites', label: t.nav.favorites, icon: Heart },
+    { to: '/history', label: t.nav.history, icon: History },
   ];
 
   useEffect(() => {
@@ -310,7 +323,7 @@ export function Layout() {
       </main>
 
       {/* Footer */}
-      <footer className="relative overflow-hidden bg-[#563321] text-[#F3E9D8] border-t border-[#B88A3D]/55 mt-16">
+      <footer className="relative overflow-hidden bg-[#563321] text-[#F3E9D8] border-t border-[#B88A3D]/55 mt-12 pb-20 md:pb-0">
         <ZelligePatternBg variant="dark" />
         <ZelligeCorners variant="dark" size="lg" />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-12 gap-10">
@@ -390,10 +403,52 @@ export function Layout() {
 
       <CartDrawer />
 
+      {/* Mobile Bottom Navigation Bar (Matching Marketplace Layout) */}
+      <nav
+        aria-label={t.footer.navigation}
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FAF4E9]/96 backdrop-blur-md border-t border-[#B88A3D]/35 shadow-[0_-4px_20px_rgba(51,29,18,0.08)]"
+        style={{ paddingBottom: 'max(0.35rem, env(safe-area-inset-bottom, 0px))' }}
+      >
+        <div className="grid grid-cols-5 items-end px-1 pt-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/'}
+                className={({ isActive }) =>
+                  `min-h-[48px] flex flex-col items-center justify-end gap-0.5 px-1 pb-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B88A3D] rounded-[8px] ${
+                    isActive ? 'text-[#70452F] font-bold' : 'text-[#70452F]/70 font-medium'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span
+                      className={`inline-flex items-center justify-center transition-all duration-200 ${
+                        isActive
+                          ? 'w-10 h-10 -mt-4 rounded-full bg-[#B88A3D] text-white shadow-md ring-4 ring-[#FAF4E9]'
+                          : 'w-6 h-6'
+                      }`}
+                    >
+                      <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
+                    </span>
+                    <span className="text-[10px] leading-tight truncate max-w-full">
+                      {item.label}
+                    </span>
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+        </div>
+      </nav>
+
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-5 end-5 z-50 px-4 py-2.5 rounded-[8px] bg-[#70452F] text-[#FAF4E9] text-sm font-medium shadow-lg border border-[#B88A3D]/60"
+          className="fixed bottom-20 md:bottom-5 end-4 sm:end-5 z-50 px-4 py-2.5 rounded-[8px] bg-[#70452F] text-[#FAF4E9] text-sm font-medium shadow-lg border border-[#B88A3D]/60"
         >
           {toastMessage}
         </div>

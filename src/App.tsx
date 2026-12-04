@@ -46,7 +46,7 @@ function PwaUpdateBanner() {
   return (
     <div
       role="status"
-      className="fixed bottom-4 start-4 z-50 max-w-sm bg-[#563321] text-[#FAF4E9] border border-[#B88A3D]/70 rounded-[10px] px-4 py-3 shadow-xl flex items-center gap-3 text-xs"
+      className="fixed bottom-20 md:bottom-4 start-4 z-50 max-w-sm bg-[#563321] text-[#FAF4E9] border border-[#B88A3D]/70 rounded-[10px] px-4 py-3 shadow-xl flex items-center gap-3 text-xs"
     >
       <span className="flex-1 leading-snug">
         {language === 'ar'

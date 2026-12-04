@@ -8,8 +8,10 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { ApplicationSettings, Category, Product, Promotion } from '../types';
 import {
   clampFiniteNumber,
+  extractErrorMessage,
   isSafeImageSrc,
   isValidEmail,
+  resolveImageMimeType,
   sanitizeMultiline,
   sanitizeSingleLine,
   sanitizeSlug,
@@ -163,12 +165,13 @@ export async function uploadAssetToStorage(
 
   const client = assertSupabaseForAdminMutation();
 
+  const contentType = resolveImageMimeType(file) || 'image/jpeg';
   const extMap: Record<string, string> = {
     'image/jpeg': 'jpg',
     'image/png': 'png',
     'image/webp': 'webp',
   };
-  const ext = extMap[file.type.toLowerCase()] || 'jpg';
+  const ext = extMap[contentType] || 'jpg';
   const randBytes = new Uint8Array(4);
   crypto.getRandomValues(randBytes);
   const randHex = Array.from(randBytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -176,11 +179,13 @@ export async function uploadAssetToStorage(
 
   const { error: uploadError } = await client.storage.from(bucket).upload(filePath, file, {
     cacheControl: '3600',
-    contentType: file.type,
+    contentType,
     upsert: false,
   });
 
-  if (uploadError) throw uploadError;
+  if (uploadError) {
+    throw new Error(extractErrorMessage(uploadError, 'Erreur lors du téléversement de l’image.'));
+  }
 
   const { data } = client.storage.from(bucket).getPublicUrl(filePath);
   return data.publicUrl;
@@ -219,7 +224,9 @@ export async function deleteAssetFromStorage(
 
   const client = assertSupabaseForAdminMutation();
   const { error } = await client.storage.from(bucket).remove([objectPath]);
-  if (error) throw error;
+  if (error) {
+    throw new Error(extractErrorMessage(error, 'Erreur lors de la suppression du fichier.'));
+  }
 }
 
 // =============================================================================
@@ -370,6 +377,19 @@ function normalizePromoDateInput(value: string | null | undefined, isEndBoundary
   return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
 }
 
+function isPromoSchemaMigrationError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const obj = err as Record<string, unknown>;
+  const code = typeof obj.code === 'string' ? obj.code : '';
+  const msg = typeof obj.message === 'string' ? obj.message : '';
+  return (
+    code === 'PGRST204' ||
+    code === '42703' ||
+    code === '23502' ||
+    /display_order|title|start_date|end_date|schema cache|null value/i.test(msg)
+  );
+}
+
 export async function upsertPromotion(
   promo: Partial<Promotion> & { id?: string; product_ids?: string[] },
   options?: { imageFile?: File | null; previousImageUrl?: string | null }
@@ -423,27 +443,62 @@ export async function upsertPromotion(
     display_order: Math.round(clampFiniteNumber(promo.display_order, 0, 9999, 0)),
   };
 
+  // Legacy-compatible payload in case migration 20261204_image_first_promotions.sql hasn't been applied yet
+  const legacyPayload = {
+    title_fr: payload.title_fr || internalTitle || 'Offre spéciale',
+    title_ar: payload.title_ar || internalTitle || 'عرض خاص',
+    title_en: payload.title_en || internalTitle || 'Special offer',
+    subtitle_fr: payload.subtitle_fr,
+    subtitle_ar: payload.subtitle_ar,
+    subtitle_en: payload.subtitle_en,
+    banner_image_url: payload.banner_image_url,
+    discount_percentage: payload.discount_percentage,
+    promotional_price: payload.promotional_price,
+    target_category_id: payload.target_category_id,
+    start_date: startDateIso ?? new Date().toISOString(),
+    end_date: endDateIso ?? '2099-12-31T23:59:59.999Z',
+    is_active: payload.is_active,
+  };
+
+  const writePromotionRow = async (
+    body: Record<string, unknown>,
+    existingId?: string
+  ): Promise<Promotion> => {
+    if (existingId) {
+      const { data, error } = await client
+        .from('promotions')
+        .update(body)
+        .eq('id', existingId)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    }
+    const { data, error } = await client.from('promotions').insert(body).select().single();
+    if (error) throw error;
+    return data;
+  };
+
   let savedId = promo.id;
   let savedPromo: Promotion;
 
   try {
-    if (savedId) {
-      const { data, error } = await client
-        .from('promotions')
-        .update(payload)
-        .eq('id', savedId)
-        .select()
-        .single();
-      if (error) throw error;
-      savedPromo = data;
-    } else {
-      const { data, error } = await client.from('promotions').insert(payload).select().single();
-      if (error) throw error;
-      savedPromo = data;
-      savedId = savedPromo.id;
+    try {
+      savedPromo = await writePromotionRow(payload, savedId);
+    } catch (primaryErr) {
+      if (!isPromoSchemaMigrationError(primaryErr)) {
+        throw primaryErr;
+      }
+      savedPromo = await writePromotionRow(legacyPayload, savedId);
     }
+    savedId = savedPromo.id;
 
-    await client.from('promotion_products').delete().eq('promotion_id', savedId);
+    const { error: unlinkErr } = await client
+      .from('promotion_products')
+      .delete()
+      .eq('promotion_id', savedId);
+    if (unlinkErr) throw unlinkErr;
+
     if (promo.product_ids && promo.product_ids.length > 0) {
       const links = promo.product_ids.map((product_id) => ({
         promotion_id: savedId,
@@ -456,7 +511,7 @@ export async function upsertPromotion(
     if (uploadedNewUrl) {
       await deleteAssetFromStorage('promotion-banners', uploadedNewUrl).catch(() => {});
     }
-    throw err;
+    throw new Error(extractErrorMessage(err, 'Erreur lors de la sauvegarde de la promotion.'));
   }
 
   const prevUrl = (options?.previousImageUrl ?? '').trim();
@@ -480,7 +535,9 @@ export async function setPromotionActiveStatus(id: string, isActive: boolean): P
     .from('promotions')
     .update({ is_active: isActive })
     .eq('id', id);
-  if (error) throw error;
+  if (error) {
+    throw new Error(extractErrorMessage(error, 'Impossible de modifier le statut de la promotion.'));
+  }
 }
 
 export async function updatePromotionOrders(
@@ -494,7 +551,11 @@ export async function updatePromotionOrders(
         .from('promotions')
         .update({ display_order: cleanOrder })
         .eq('id', id);
-      if (error) throw error;
+      if (error) {
+        throw new Error(
+          extractErrorMessage(error, 'Impossible de réorganiser les bannières promotionnelles.')
+        );
+      }
     })
   );
 }
@@ -502,10 +563,12 @@ export async function updatePromotionOrders(
 export async function deletePromotion(id: string, bannerImageUrl?: string | null): Promise<void> {
   const client = assertSupabaseForAdminMutation();
   const { error } = await client.from('promotions').delete().eq('id', id);
-  if (error) throw error;
+  if (error) {
+    throw new Error(extractErrorMessage(error, 'Erreur lors de la suppression de la promotion.'));
+  }
 
   if (bannerImageUrl) {
-    await deleteAssetFromStorage('promotion-banners', bannerImageUrl);
+    await deleteAssetFromStorage('promotion-banners', bannerImageUrl).catch(() => {});
   }
 }
 
