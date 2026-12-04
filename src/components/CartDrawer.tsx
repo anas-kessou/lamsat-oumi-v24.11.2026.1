@@ -1,4 +1,4 @@
-import { Bookmark, Check, Copy, ExternalLink, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { Bookmark, Check, CheckCircle2, Clock, Copy, ExternalLink, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -68,7 +68,10 @@ export function CartDrawer() {
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
   useEffect(() => {
-    if (!isCartOpen) return;
+    if (!isCartOpen) {
+      setHandoffState(null);
+      return;
+    }
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
@@ -80,6 +83,12 @@ export function CartDrawer() {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [isCartOpen, setIsCartOpen]);
+
+  useEffect(() => {
+    if (cart.length > 0 && handoffState) {
+      setHandoffState(null);
+    }
+  }, [cart.length, handoffState]);
 
   if (!isCartOpen) return null;
 
@@ -141,14 +150,19 @@ export function CartDrawer() {
       });
 
       addLocalOrderHistory(localRecord);
-      setHandoffState({
-        url,
-        message,
-        reference: finalReference,
-        dbError: handoffResult.error,
-      });
 
       if (validPhone && isSafeExternalUrl(url)) {
+        setHandoffState({
+          url,
+          message,
+          reference: finalReference,
+          dbError: handoffResult.error,
+        });
+        clearCart();
+        setCustomerNotes('');
+        setShowFavForm(false);
+        setFavName('');
+
         const anchor = document.createElement('a');
         anchor.href = url;
         anchor.target = '_blank';
@@ -156,6 +170,14 @@ export function CartDrawer() {
         document.body.appendChild(anchor);
         anchor.click();
         document.body.removeChild(anchor);
+      } else {
+        showToast(
+          language === 'ar'
+            ? 'تم حفظ الطلب في السجل، لكن رقم واتساب غير مهيأ حالياً.'
+            : language === 'en'
+            ? 'Order saved to history, but no valid WhatsApp number is configured.'
+            : 'Commande enregistrée dans l’historique, mais le numéro WhatsApp n’est pas configuré.'
+        );
       }
     } finally {
       setSubmittingOrder(false);
@@ -205,31 +227,108 @@ export function CartDrawer() {
         {/* Cart Content */}
         <div className="relative z-10 flex-1 overflow-y-auto px-6 py-5 space-y-6">
           {cart.length === 0 ? (
-            <div className="py-16 text-center space-y-4">
-              <div className="w-14 h-14 mx-auto rounded-[10px] bg-[#FAF4E9] border border-[#B88A3D]/40 flex items-center justify-center text-[#70452F]">
-                <ShoppingBag className="w-6 h-6" />
+            handoffState ? (
+              <div className="py-8 space-y-5">
+                <div className="p-5 rounded-[12px] bg-[#FAF4E9] border border-[#25D366]/45 space-y-3 shadow-xs">
+                  <div className="flex items-center gap-2.5 text-[#15803D]">
+                    <CheckCircle2 className="w-6 h-6 shrink-0" aria-hidden="true" />
+                    <div>
+                      <h3 className="font-display text-xl font-bold text-[#331D12]">
+                        {language === 'ar'
+                          ? 'تم تجهيز الطلب وحفظه في السجل'
+                          : language === 'en'
+                          ? 'Order prepared & saved to history'
+                          : 'Commande enregistrée dans l’historique'}
+                      </h3>
+                      <p className="text-xs font-bold text-[#70452F] tabular-nums">
+                        Ref: {handoffState.reference}
+                      </p>
+                    </div>
+                  </div>
+
+                  {handoffState.dbError && (
+                    <div
+                      role="alert"
+                      className="p-2.5 rounded-[8px] bg-[#FEF2F2] border border-[#E32636]/35 text-[11px] text-[#9E2A2B]"
+                    >
+                      {language === 'ar'
+                        ? 'تعذر حفظ نسخة الطلب في الخادم مؤقتاً، لكن تم حفظه في السجل ويمكنك إرساله مباشرة عبر واتساب.'
+                        : language === 'en'
+                        ? 'Could not sync to the server right now, but your order is in local history and ready to send via WhatsApp.'
+                        : 'La synchronisation serveur a échoué temporairement, mais la commande est dans votre historique et prête pour WhatsApp.'}
+                    </div>
+                  )}
+
+                  <p className="text-xs text-[#70452F] leading-relaxed">{t.cart.whatsappNotice}</p>
+
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {handoffState.url && isSafeExternalUrl(handoffState.url) && (
+                      <a
+                        href={handoffState.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonClasses({ variant: 'whatsapp', size: 'sm' })}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{t.cart.fallbackLink}</span>
+                      </a>
+                    )}
+                    <Button variant="outline" size="sm" onClick={handleCopyMessage}>
+                      {copied ? (
+                        <Check className="w-3.5 h-3.5 text-[#25D366]" aria-hidden="true" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>{copied ? t.cart.copied : t.cart.copyMessage}</span>
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <Link
+                    to="/history"
+                    onClick={() => setIsCartOpen(false)}
+                    className={buttonClasses({ variant: 'brown', size: 'md' })}
+                  >
+                    <Clock className="w-4 h-4" aria-hidden="true" />
+                    <span>{t.nav.history}</span>
+                  </Link>
+                  <Link
+                    to="/catalog"
+                    onClick={() => setIsCartOpen(false)}
+                    className={buttonClasses({ variant: 'outline', size: 'md' })}
+                  >
+                    <span>{t.cart.continueShopping}</span>
+                  </Link>
+                </div>
               </div>
-              <h3 className="font-display text-2xl font-bold text-[#331D12]">
-                {t.cart.emptyTitle}
-              </h3>
-              <p className="text-sm text-[#70452F] max-w-xs mx-auto">{t.cart.emptyDesc}</p>
-              <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-                <Link
-                  to="/assortment"
-                  onClick={() => setIsCartOpen(false)}
-                  className={buttonClasses({ variant: 'primary', size: 'md' })}
-                >
-                  {t.cart.buildAssortment}
-                </Link>
-                <Link
-                  to="/catalog"
-                  onClick={() => setIsCartOpen(false)}
-                  className={buttonClasses({ variant: 'outline', size: 'md' })}
-                >
-                  {t.cart.continueShopping}
-                </Link>
+            ) : (
+              <div className="py-16 text-center space-y-4">
+                <div className="w-14 h-14 mx-auto rounded-[10px] bg-[#FAF4E9] border border-[#B88A3D]/40 flex items-center justify-center text-[#70452F]">
+                  <ShoppingBag className="w-6 h-6" />
+                </div>
+                <h3 className="font-display text-2xl font-bold text-[#331D12]">
+                  {t.cart.emptyTitle}
+                </h3>
+                <p className="text-sm text-[#70452F] max-w-xs mx-auto">{t.cart.emptyDesc}</p>
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                  <Link
+                    to="/assortment"
+                    onClick={() => setIsCartOpen(false)}
+                    className={buttonClasses({ variant: 'primary', size: 'md' })}
+                  >
+                    {t.cart.buildAssortment}
+                  </Link>
+                  <Link
+                    to="/catalog"
+                    onClick={() => setIsCartOpen(false)}
+                    className={buttonClasses({ variant: 'outline', size: 'md' })}
+                  >
+                    {t.cart.continueShopping}
+                  </Link>
+                </div>
               </div>
-            </div>
+            )
           ) : (
             <>
               {individualItems.length > 0 && (
@@ -527,49 +626,6 @@ export function CartDrawer() {
                     </Button>
                   </div>
                 </form>
-              )}
-
-              {/* WhatsApp Handoff Verification / Fallback Box */}
-              {handoffState && (
-                <div className="p-4 rounded-[10px] bg-[#FAF4E9] border border-[#B88A3D]/50 space-y-3">
-                  <div className="flex items-center justify-between text-xs font-bold text-[#331D12]">
-                    <span>Ref: {handoffState.reference}</span>
-                  </div>
-                  {handoffState.dbError && (
-                    <div
-                      role="alert"
-                      className="p-2.5 rounded-[8px] bg-[#FEF2F2] border border-[#E32636]/35 text-[11px] text-[#9E2A2B]"
-                    >
-                      {language === 'ar'
-                        ? 'تعذر حفظ نسخة الطلب في الخادم مؤقتاً، لكن يمكنك المتابعة مباشرة عبر واتساب.'
-                        : language === 'en'
-                        ? 'Could not sync this draft order to the server, but you can still send it directly via WhatsApp.'
-                        : 'L’enregistrement serveur a échoué temporairement, mais vous pouvez envoyer votre commande directement via WhatsApp.'}
-                    </div>
-                  )}
-                  <p className="text-xs text-[#70452F] leading-relaxed">{t.cart.whatsappNotice}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {handoffState.url && isSafeExternalUrl(handoffState.url) && (
-                      <a
-                        href={handoffState.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={buttonClasses({ variant: 'whatsapp', size: 'sm' })}
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        <span>{t.cart.fallbackLink}</span>
-                      </a>
-                    )}
-                    <Button variant="outline" size="sm" onClick={handleCopyMessage}>
-                      {copied ? (
-                        <Check className="w-3.5 h-3.5 text-[#25D366]" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                      <span>{copied ? t.cart.copied : t.cart.copyMessage}</span>
-                    </Button>
-                  </div>
-                </div>
               )}
             </>
           )}
