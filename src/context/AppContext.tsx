@@ -245,8 +245,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setProducts(data.products);
         setPromotions(data.promotions);
         setSettings(data.settings);
-      } catch (err) {
-        setCatalogError(err instanceof Error ? err.message : 'Erreur de chargement du catalogue.');
+      } catch {
+        setCatalogError('catalog_refresh_failed');
       } finally {
         setIsLoadingCatalog(false);
         setHasCatalogLoaded(true);

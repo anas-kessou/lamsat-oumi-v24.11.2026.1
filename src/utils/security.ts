@@ -94,27 +94,48 @@ export function clampFiniteNumber(
 }
 
 /**
- * Validates standard email formatting without permissive length or ReDoS backtracking.
+ * Validates standard email formatting without permissive characters that could inject
+ * query/header parameters into `mailto:` URIs (`?`, `&`, `=`, `/`, `#`, `%`, control chars).
  */
 export function isValidEmail(email: string): boolean {
   const trimmed = email.trim();
   if (!trimmed || trimmed.length > 254) return false;
-  return /^[^\s@<>()[\]\\,;:"']+@[^\s@<>()[\]\\,;:"']+\.[a-zA-Z]{2,}$/.test(trimmed);
+  if (/[\u0000-\u001F\u007F\s/?#&=%\\,;:"'<>()[\]]/.test(trimmed)) return false;
+  return /^[A-Za-z0-9.!#$'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(trimmed) &&
+    !/[/?#&=]/.test(trimmed);
+}
+
+/**
+ * Builds a verified `mailto:` URI free of injected headers/query parameters,
+ * returning an empty string if the email is missing or invalid.
+ */
+export function buildMailtoHref(email?: string | null): string {
+  if (typeof email !== 'string') return '';
+  const trimmed = email.trim();
+  if (!isValidEmail(trimmed)) return '';
+  return `mailto:${trimmed}`;
 }
 
 /**
  * Allows only safe image URLs:
- * - Relative local asset paths starting with `/` (rejecting `//` protocol-relative or `..` traversal)
- * - Explicit `http:` / `https:` URLs
+ * - Relative local asset paths starting with `/` (rejecting `//`, `..`, backslashes, and encoded traversal)
+ * - Explicit `https:` URLs (`http:` permitted only on loopback hosts for local dev)
  * - Raster base64 data URLs (`image/jpeg`, `image/png`, `image/webp`, `image/gif`), blocking SVG scripts
  */
 export function isSafeImageSrc(src?: string | null): boolean {
   if (typeof src !== 'string') return false;
   const trimmed = src.trim();
   if (!trimmed || trimmed.length > 7_000_000) return false;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001F\u007F]/.test(trimmed)) return false;
 
   if (trimmed.startsWith('/')) {
-    if (trimmed.startsWith('//') || trimmed.includes('\\') || trimmed.includes('..')) {
+    if (
+      trimmed.startsWith('//') ||
+      trimmed.includes('\\') ||
+      trimmed.includes('..') ||
+      /%2e|%2f|%5c/i.test(trimmed)
+    ) {
       return false;
     }
     return true;
@@ -126,7 +147,12 @@ export function isSafeImageSrc(src?: string | null): boolean {
 
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    if (parsed.username || parsed.password) return false;
+    if (parsed.protocol === 'https:') return true;
+    return (
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    );
   } catch {
     return false;
   }

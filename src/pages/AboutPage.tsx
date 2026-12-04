@@ -6,7 +6,7 @@ import { SocialLinks } from '../components/SocialLinks';
 import { buttonClasses } from '../components/ui/Button';
 import { ZelligeCorners, ZelligeDivider } from '../components/ZelligeDecor';
 import { useApp } from '../context/AppContext';
-import { isValidEmail } from '../utils/security';
+import { buildMailtoHref } from '../utils/security';
 import {
   buildWhatsappSupportMessage,
   buildWhatsappUrl,
@@ -41,8 +41,8 @@ export function AboutPage() {
       ? settings.business_description_en
       : settings.business_description_fr;
 
-  const cleanEmail = (settings.contact_email || '').trim();
-  const hasEmail = isValidEmail(cleanEmail);
+  const mailtoHref = buildMailtoHref(settings.contact_email);
+  const cleanEmail = mailtoHref ? settings.contact_email.trim() : '';
 
   const whatsappSupportUrl = isValidWhatsappNumber(settings.whatsapp_number)
     ? buildWhatsappUrl(
@@ -180,9 +180,9 @@ export function AboutPage() {
             </div>
           )}
 
-          {hasEmail && (
+          {mailtoHref && (
             <a
-              href={`mailto:${cleanEmail}`}
+              href={mailtoHref}
               className="flex items-start gap-3 p-3.5 rounded-[10px] bg-[#F3E9D8] hover:bg-[#EAE0CD] border border-[#B88A3D]/25 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B88A3D]"
             >
               <Mail className="w-4 h-4 text-[#B88A3D] shrink-0 mt-0.5" aria-hidden="true" />

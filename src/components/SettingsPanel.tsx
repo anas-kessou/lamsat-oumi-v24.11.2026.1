@@ -15,7 +15,7 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import type { Language } from '../types';
-import { isValidEmail } from '../utils/security';
+import { buildMailtoHref } from '../utils/security';
 import {
   buildWhatsappSupportMessage,
   buildWhatsappUrl,
@@ -101,8 +101,8 @@ export function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
     };
   }, [onClose]);
 
-  const cleanEmail = (settings.contact_email || '').trim();
-  const hasEmail = isValidEmail(cleanEmail);
+  const mailtoHref = buildMailtoHref(settings.contact_email);
+  const cleanEmail = mailtoHref ? settings.contact_email.trim() : '';
 
   const hasSocialLinks = [
     settings.instagram_url,
@@ -228,14 +228,14 @@ export function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
           )}
 
           {/* C. Contact Email */}
-          {hasEmail && (
+          {mailtoHref && (
             <section
               aria-label={t.settingsMenu.contactEmailTitle}
               className="rounded-[12px] bg-[#FAF4E9]/95 border border-[#B88A3D]/35 p-3.5 space-y-2"
             >
               <p className="text-xs font-bold text-[#70452F]">{t.settingsMenu.contactEmailTitle}</p>
               <a
-                href={`mailto:${cleanEmail}`}
+                href={mailtoHref}
                 className="w-full min-h-[44px] flex items-center gap-2.5 px-3.5 py-2.5 rounded-[10px] bg-[#F3E9D8] hover:bg-[#EAE0CD] border border-[#B88A3D]/30 text-xs sm:text-sm font-semibold text-[#331D12] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B88A3D]"
               >
                 <Mail className="w-4 h-4 text-[#B88A3D] shrink-0" aria-hidden="true" />

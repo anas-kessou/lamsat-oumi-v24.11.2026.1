@@ -6,7 +6,7 @@ import type {
   Product,
 } from '../types';
 import { formatMad, formatWeight } from './assortmentMath';
-import { sanitizeMultiline } from './security';
+import { sanitizeMultiline, sanitizeSingleLine } from './security';
 
 export function sanitizeWhatsappNumber(raw: string): string {
   return raw.replace(/[^0-9]/g, '').slice(0, 15);
@@ -19,10 +19,17 @@ export function isValidWhatsappNumber(raw: string): boolean {
 
 export function isSafeExternalUrl(url: string): boolean {
   const trimmed = url.trim();
-  if (!trimmed) return false;
+  if (!trimmed || trimmed.length > 2048) return false;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001F\u007F]/.test(trimmed)) return false;
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    if (parsed.username || parsed.password) return false;
+    if (parsed.protocol === 'https:') return true;
+    return (
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    );
   } catch {
     return false;
   }
@@ -68,7 +75,8 @@ export function buildWhatsappUrl(phoneNumber: string, message: string): string {
   if (!isValidWhatsappNumber(phoneNumber)) return '';
   const cleanPhone = sanitizeWhatsappNumber(phoneNumber);
   const cleanMessage = sanitizeMultiline(message, 4000);
-  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(cleanMessage)}`;
+  const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(cleanMessage)}`;
+  return isSafeExternalUrl(url) ? url : '';
 }
 
 interface OrderMessageParams {
@@ -96,13 +104,14 @@ export function buildWhatsappOrderMessage({
 
   const grandTotal = items.reduce((sum, item) => sum + item.unitPriceMad * item.quantity, 0);
 
-  const brandName = getLocalizedStoreName(settings.store_name, language);
-  const greeting =
+  const brandName = sanitizeSingleLine(getLocalizedStoreName(settings.store_name, language), 80);
+  const greetingRaw =
     language === 'ar'
       ? settings.whatsapp_greeting_ar || `السلام عليكم ${brandName}! 🌸`
       : language === 'en'
       ? settings.whatsapp_greeting_en || `Hello ${brandName}! 🌸`
       : settings.whatsapp_greeting_fr || `Bonjour ${brandName} ! 🌸`;
+  const greeting = sanitizeSingleLine(greetingRaw, 160);
 
   const intro =
     language === 'ar'
@@ -132,7 +141,7 @@ export function buildWhatsappOrderMessage({
 
     for (const item of individualItems) {
       const product = productMap.get(item.productId);
-      const name = product ? getLocalizedName(product, language) : 'Produit';
+      const name = sanitizeSingleLine(product ? getLocalizedName(product, language) : 'Produit', 120);
       const lineTotal = item.unitPriceMad * item.quantity;
 
       if (item.purchaseMode === 'weight') {
@@ -146,13 +155,16 @@ export function buildWhatsappOrderMessage({
           lines.push(`- ${qtyPrefix}${wLabel} de ${name} : ${formatMad(lineTotal, language)}`);
         }
       } else {
-        const unitLabel = product
-          ? language === 'ar'
-            ? product.unit_label_ar
-            : language === 'en'
-            ? product.unit_label_en
-            : product.unit_label_fr
-          : '';
+        const unitLabel = sanitizeSingleLine(
+          product
+            ? language === 'ar'
+              ? product.unit_label_ar
+              : language === 'en'
+              ? product.unit_label_en
+              : product.unit_label_fr
+            : '',
+          60
+        );
         if (language === 'ar') {
           lines.push(`- ${item.quantity} ${unitLabel} ${name} : ${formatMad(lineTotal, language)}`);
         } else if (language === 'en') {
@@ -167,12 +179,13 @@ export function buildWhatsappOrderMessage({
 
   if (assortmentItems.length > 0) {
     assortmentItems.forEach((item, index) => {
+      const safeAssortTitle = sanitizeSingleLine(item.assortment.title, 80);
       const boxTitle =
         language === 'ar'
-          ? `*🎁 تشكيلتي المخصصة${assortmentItems.length > 1 ? ` #${index + 1}` : ''} :*`
+          ? `*🎁 ${safeAssortTitle || 'تشكيلتي المخصصة'}${assortmentItems.length > 1 ? ` #${index + 1}` : ''} :*`
           : language === 'en'
-          ? `*🎁 Custom Assortment Box${assortmentItems.length > 1 ? ` #${index + 1}` : ''}:*`
-          : `*🎁 Composition de mon assortiment personnalisé${assortmentItems.length > 1 ? ` #${index + 1}` : ''} :*`;
+          ? `*🎁 ${safeAssortTitle || 'Custom Assortment Box'}${assortmentItems.length > 1 ? ` #${index + 1}` : ''}:*`
+          : `*🎁 ${safeAssortTitle || 'Composition de mon assortiment personnalisé'}${assortmentItems.length > 1 ? ` #${index + 1}` : ''} :*`;
       lines.push(boxTitle);
       lines.push('');
 
@@ -187,12 +200,12 @@ export function buildWhatsappOrderMessage({
 
       for (const catAlloc of item.assortment.categories) {
         const cat = categoryMap.get(catAlloc.categoryId);
-        const catName = cat ? getLocalizedName(cat, language) : 'Catégorie';
+        const catName = sanitizeSingleLine(cat ? getLocalizedName(cat, language) : 'Catégorie', 120);
         const catSub = catAlloc.items.reduce((s, p) => s + p.priceMad, 0);
         lines.push(`- *${catName}* : ${formatWeight(catAlloc.allocatedGrams, language)} (${formatMad(catSub, language)})`);
         for (const pItem of catAlloc.items) {
           const p = productMap.get(pItem.productId);
-          const pName = p ? getLocalizedName(p, language) : 'Création';
+          const pName = sanitizeSingleLine(p ? getLocalizedName(p, language) : 'Création', 120);
           lines.push(`   • ${pName} : ${formatWeight(pItem.weightGrams, language)} (${formatMad(pItem.priceMad, language)})`);
         }
       }
@@ -246,8 +259,8 @@ export function buildProductInquiryMessage(
   settings: ApplicationSettings,
   language: Language
 ): string {
-  const name = getLocalizedName(product, language);
-  const brandName = getLocalizedStoreName(settings.store_name, language);
+  const name = sanitizeSingleLine(getLocalizedName(product, language), 120);
+  const brandName = sanitizeSingleLine(getLocalizedStoreName(settings.store_name, language), 80);
   if (language === 'ar') {
     return `السلام عليكم ${brandName}! 🌸\nلدي استفسار بخصوص "${name}" (التوفر، المكونات أو الطلب).`;
   }
@@ -261,7 +274,7 @@ export function buildGeneralContactMessage(
   settings: ApplicationSettings,
   language: Language
 ): string {
-  const brandName = getLocalizedStoreName(settings.store_name, language);
+  const brandName = sanitizeSingleLine(getLocalizedStoreName(settings.store_name, language), 80);
   if (language === 'ar') {
     return `السلام عليكم ${brandName}! 🌸\nأود الاستفسار عن الحلويات والمملحات وطريقة الطلب.`;
   }
@@ -275,7 +288,7 @@ export function buildWhatsappSupportMessage(
   settings: ApplicationSettings,
   language: Language
 ): string {
-  const brandName = getLocalizedStoreName(settings.store_name, language);
+  const brandName = sanitizeSingleLine(getLocalizedStoreName(settings.store_name, language), 80);
   if (language === 'ar') {
     return `السلام عليكم، أحتاج إلى المساعدة بخصوص تطبيق ${brandName}.`;
   }

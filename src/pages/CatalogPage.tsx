@@ -8,23 +8,25 @@ import { CatalogGridSkeleton } from '../components/Skeletons';
 import { ZelligeCorners, ZelligeDivider } from '../components/ZelligeDecor';
 import { useApp } from '../context/AppContext';
 import type { Product } from '../types';
+import { sanitizeSlug } from '../utils/security';
 import { getLocalizedName } from '../utils/whatsapp';
 
 export function CatalogPage() {
   const { language, t, categories, products, isLoadingCatalog } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const initialSlug = searchParams.get('category') || 'all';
+  const initialSlug = sanitizeSlug(searchParams.get('category') || '', '') || 'all';
   const [selectedSlug, setSelectedSlug] = useState<string>(initialSlug);
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   useEffect(() => {
-    const slug = searchParams.get('category') || 'all';
+    const slug = sanitizeSlug(searchParams.get('category') || '', '') || 'all';
     setSelectedSlug(slug);
 
-    const productSlug = searchParams.get('product');
+    const rawProductSlug = searchParams.get('product') || '';
+    const productSlug = rawProductSlug ? sanitizeSlug(rawProductSlug, '') : '';
     if (productSlug) {
       const matched = products.find((p) => p.slug === productSlug) ?? null;
       setSelectedProduct(matched);

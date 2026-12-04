@@ -22,7 +22,7 @@ import {
   isSafeExternalUrl,
   isValidWhatsappNumber,
 } from '../utils/whatsapp';
-import { sanitizeMultiline, sanitizeSingleLine } from '../utils/security';
+import { recomputeAuthoritativeCart, sanitizeMultiline, sanitizeSingleLine } from '../utils/security';
 import { Button, buttonClasses } from './ui/Button';
 import { WhatsappIcon } from './WhatsappIcon';
 import { ZelligeCorner, ZelligePatternBg } from './ZelligeDecor';
@@ -108,28 +108,15 @@ export function CartDrawer() {
     try {
       const cleanNotes = sanitizeMultiline(customerNotes, 500);
       const clientReference = generateOrderReference();
+      const { items: verifiedCartItems, totalMad: authoritativeTotal } =
+        recomputeAuthoritativeCart(cart, products, promotions);
 
-      const handoffResult = await recordWhatsappHandoffOrder({
-        reference: clientReference,
-        items: cart,
-        products,
-        promotions,
-        customerNotes: cleanNotes,
-        language,
-        whatsappMessage: buildWhatsappOrderMessage({
-          items: cart,
-          products,
-          categories,
-          settings,
-          language,
-          customerNotes: cleanNotes,
-        }),
-      });
+      if (verifiedCartItems.length === 0) {
+        return;
+      }
 
-      const finalReference = handoffResult.reference || clientReference;
-      const finalTotal = handoffResult.totalMad || cartTotalMad;
-      const message = buildWhatsappOrderMessage({
-        items: cart,
+      const authoritativeMessage = buildWhatsappOrderMessage({
+        items: verifiedCartItems,
         products,
         categories,
         settings,
@@ -137,16 +124,31 @@ export function CartDrawer() {
         customerNotes: cleanNotes,
       });
 
+      const handoffResult = await recordWhatsappHandoffOrder({
+        reference: clientReference,
+        items: verifiedCartItems,
+        products,
+        promotions,
+        customerNotes: cleanNotes,
+        language,
+        whatsappMessage: authoritativeMessage,
+      });
+
+      const finalReference = handoffResult.reference || clientReference;
+      const finalTotal = handoffResult.totalMad || authoritativeTotal;
+
       const validPhone = isValidWhatsappNumber(settings.whatsapp_number);
-      const url = validPhone ? buildWhatsappUrl(settings.whatsapp_number, message) : '';
+      const url = validPhone
+        ? buildWhatsappUrl(settings.whatsapp_number, authoritativeMessage)
+        : '';
 
       const localRecord = buildLocalOrderRecord({
         reference: finalReference,
-        items: JSON.parse(JSON.stringify(cart)),
+        items: verifiedCartItems,
         totalMad: finalTotal,
         customerNotes: cleanNotes,
         language,
-        whatsappMessage: message,
+        whatsappMessage: authoritativeMessage,
       });
 
       addLocalOrderHistory(localRecord);
@@ -154,7 +156,7 @@ export function CartDrawer() {
       if (validPhone && isSafeExternalUrl(url)) {
         setHandoffState({
           url,
-          message,
+          message: authoritativeMessage,
           reference: finalReference,
           dbError: handoffResult.error,
         });

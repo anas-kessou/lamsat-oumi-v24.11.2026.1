@@ -201,6 +201,8 @@ export async function verifyAdminMfaTotp(factorId: string, code: string): Promis
     throw new Error('Configuration Supabase manquante.');
   }
 
+  assertNotRateLimited();
+
   const cleanCode = code.replace(/\D/g, '').slice(0, 8);
   if (cleanCode.length < 6) {
     throw new Error('Veuillez saisir un code d’authentification à 6 chiffres.');
@@ -210,6 +212,7 @@ export async function verifyAdminMfaTotp(factorId: string, code: string): Promis
     factorId,
   });
   if (challengeErr || !challengeData) {
+    recordLoginFailure();
     throw new Error('Impossible d’initier la vérification 2FA.');
   }
 
@@ -219,8 +222,11 @@ export async function verifyAdminMfaTotp(factorId: string, code: string): Promis
     code: cleanCode,
   });
   if (verifyErr) {
+    recordLoginFailure();
     throw new Error('Code 2FA invalide ou expiré.');
   }
+
+  resetLoginRateLimit();
 
   const session = await getCurrentAdminSession();
   if (!session) {

@@ -4,7 +4,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { PRIMARY_NAV_ITEMS } from '../config/navigation';
 import { useApp } from '../context/AppContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
-import { isValidEmail } from '../utils/security';
+import { buildMailtoHref } from '../utils/security';
 import {
   buildGeneralContactMessage,
   buildWhatsappUrl,
@@ -66,8 +66,8 @@ export function Layout() {
     buildGeneralContactMessage(settings, language)
   );
 
-  const cleanEmail = (settings.contact_email || '').trim();
-  const hasEmail = isValidEmail(cleanEmail);
+  const mailtoHref = buildMailtoHref(settings.contact_email);
+  const cleanEmail = mailtoHref ? settings.contact_email.trim() : '';
   const storeName = getLocalizedStoreName(settings.store_name, language);
 
   return (
@@ -246,10 +246,10 @@ export function Layout() {
             </h4>
             <div className="space-y-2 text-sm text-[#E5D5BE]">
               {contactAddress && <p>{contactAddress}</p>}
-              {hasEmail && (
+              {mailtoHref && (
                 <p>
                   <a
-                    href={`mailto:${cleanEmail}`}
+                    href={mailtoHref}
                     dir="ltr"
                     className="inline-flex items-center gap-2 text-[#FAF4E9] hover:text-[#E8C885] transition-colors"
                   >
