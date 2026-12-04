@@ -2,6 +2,11 @@
   command = "npm run build"
   publish = "dist"
 
+[build.environment]
+  # Public client-side / build-time variables intentionally embedded in Vite bundles & SEO files.
+  # Never add private server secrets (e.g. SUPABASE_SERVICE_ROLE_KEY) here.
+  SECRETS_SCAN_OMIT_KEYS = "VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY,VITE_SITE_URL,ANDROID_PACKAGE_NAME,ANDROID_SHA256_FINGERPRINT,APP_URL"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
