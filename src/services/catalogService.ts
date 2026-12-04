@@ -66,10 +66,9 @@ export async function fetchPublicStorefrontData(): Promise<{
     };
   }
 
-  const [catRes, prodRes, promoRes, promoProdRes, settingsRes] = await Promise.all([
+  const [catRes, prodRes, promoProdRes, settingsRes] = await Promise.all([
     supabase.from('categories').select('*').order('display_order', { ascending: true }),
     supabase.from('products').select('*').order('created_at', { ascending: true }),
-    supabase.from('promotions').select('*').order('created_at', { ascending: false }),
     supabase.from('promotion_products').select('promotion_id, product_id, custom_promo_price_per_kg'),
     supabase
       .from('application_settings')
@@ -80,17 +79,54 @@ export async function fetchPublicStorefrontData(): Promise<{
 
   if (catRes.error) throw catRes.error;
   if (prodRes.error) throw prodRes.error;
+
+  // Query promotions sorted by display_order (falling back gracefully if migration hasn't been applied yet)
+  let promoRes = await supabase
+    .from('promotions')
+    .select('*')
+    .order('display_order', { ascending: true })
+    .order('created_at', { ascending: false });
+
+  if (promoRes.error && /display_order/i.test(promoRes.error.message || '')) {
+    promoRes = await supabase
+      .from('promotions')
+      .select('*')
+      .order('created_at', { ascending: false });
+  }
+
   if (promoRes.error) throw promoRes.error;
 
   const promoProductLinks = promoProdRes.data ?? [];
-  const promotions: Promotion[] = (promoRes.data ?? []).map((promo) => ({
-    ...promo,
-    discount_percentage: promo.discount_percentage !== null ? Number(promo.discount_percentage) : null,
-    promotional_price: promo.promotional_price !== null ? Number(promo.promotional_price) : null,
-    product_ids: promoProductLinks
-      .filter((link) => link.promotion_id === promo.id)
-      .map((link) => link.product_id),
-  }));
+  const promotions: Promotion[] = (promoRes.data ?? [])
+    .map((promo, index) => ({
+      ...promo,
+      title: promo.title || promo.title_fr || promo.title_en || promo.title_ar || '',
+      title_fr: promo.title_fr || '',
+      title_ar: promo.title_ar || '',
+      title_en: promo.title_en || '',
+      subtitle_fr: promo.subtitle_fr || '',
+      subtitle_ar: promo.subtitle_ar || '',
+      subtitle_en: promo.subtitle_en || '',
+      banner_image_url: promo.banner_image_url || '',
+      start_date: promo.start_date ?? null,
+      end_date: promo.end_date ?? null,
+      display_order:
+        typeof promo.display_order === 'number' && Number.isFinite(promo.display_order)
+          ? promo.display_order
+          : index,
+      discount_percentage:
+        promo.discount_percentage !== null && promo.discount_percentage !== undefined
+          ? Number(promo.discount_percentage)
+          : null,
+      promotional_price:
+        promo.promotional_price !== null && promo.promotional_price !== undefined
+          ? Number(promo.promotional_price)
+          : null,
+      product_ids: promoProductLinks
+        .filter((link) => link.promotion_id === promo.id)
+        .map((link) => link.product_id),
+    }))
+    .sort((a, b) => a.display_order - b.display_order);
 
   const products: Product[] = (prodRes.data ?? []).map((p) => ({
     ...p,
@@ -148,6 +184,42 @@ export async function uploadAssetToStorage(
 
   const { data } = client.storage.from(bucket).getPublicUrl(filePath);
   return data.publicUrl;
+}
+
+type StorageBucketName = 'product-images' | 'category-images' | 'promotion-banners' | 'brand-assets';
+
+export function extractStorageObjectPath(publicUrl: string | null | undefined, bucket: StorageBucketName): string | null {
+  if (!publicUrl || typeof publicUrl !== 'string') return null;
+  const trimmed = publicUrl.trim();
+  const configuredUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  if (!configuredUrl || !trimmed.startsWith('https://')) return null;
+
+  try {
+    const target = new URL(trimmed);
+    const configured = new URL(configuredUrl);
+    if (target.origin !== configured.origin) return null;
+
+    const prefix = `/storage/v1/object/public/${bucket}/`;
+    if (!target.pathname.startsWith(prefix)) return null;
+
+    const rawPath = decodeURIComponent(target.pathname.slice(prefix.length));
+    if (!rawPath || rawPath.includes('..') || rawPath.startsWith('/')) return null;
+    return rawPath;
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteAssetFromStorage(
+  bucket: StorageBucketName,
+  publicUrl: string | null | undefined
+): Promise<void> {
+  const objectPath = extractStorageObjectPath(publicUrl, bucket);
+  if (!objectPath) return;
+
+  const client = assertSupabaseForAdminMutation();
+  const { error } = await client.storage.from(bucket).remove([objectPath]);
+  if (error) throw error;
 }
 
 // =============================================================================
@@ -285,26 +357,51 @@ export async function deleteProduct(id: string): Promise<void> {
 }
 
 // =============================================================================
-// ADMIN CRUD: PROMOTIONS
+// ADMIN CRUD: PROMOTIONS (IMAGE-FIRST + STORAGE LIFECYCLE)
 // =============================================================================
+function normalizePromoDateInput(value: string | null | undefined, isEndBoundary: boolean): string | null {
+  if (!value || typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return isEndBoundary ? `${trimmed}T23:59:59.999Z` : `${trimmed}T00:00:00.000Z`;
+  }
+  const parsed = Date.parse(trimmed);
+  return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
+}
+
 export async function upsertPromotion(
-  promo: Partial<Promotion> & { id?: string; product_ids?: string[] }
+  promo: Partial<Promotion> & { id?: string; product_ids?: string[] },
+  options?: { imageFile?: File | null; previousImageUrl?: string | null }
 ): Promise<Promotion> {
   const client = assertSupabaseForAdminMutation();
 
-  const bannerUrl = (promo.banner_image_url || '').trim();
-  if (bannerUrl && !isSafeImageSrc(bannerUrl)) {
-    throw new Error('URL de bannière promotionnelle non autorisée.');
+  let uploadedNewUrl: string | null = null;
+  if (options?.imageFile) {
+    uploadedNewUrl = await uploadAssetToStorage('promotion-banners', options.imageFile);
   }
 
-  const startDateRaw = promo.start_date || new Date().toISOString();
-  const endDateRaw = promo.end_date || new Date(Date.now() + 30 * 86400000).toISOString();
-  if (Date.parse(endDateRaw) < Date.parse(startDateRaw)) {
+  const bannerUrl = (uploadedNewUrl ?? promo.banner_image_url ?? '').trim();
+  if (!bannerUrl || !isSafeImageSrc(bannerUrl)) {
+    if (uploadedNewUrl) {
+      await deleteAssetFromStorage('promotion-banners', uploadedNewUrl).catch(() => {});
+    }
+    throw new Error('Veuillez téléverser une image promotionnelle valide.');
+  }
+
+  const startDateIso = normalizePromoDateInput(promo.start_date, false);
+  const endDateIso = normalizePromoDateInput(promo.end_date, true);
+  if (startDateIso && endDateIso && Date.parse(endDateIso) < Date.parse(startDateIso)) {
+    if (uploadedNewUrl) {
+      await deleteAssetFromStorage('promotion-banners', uploadedNewUrl).catch(() => {});
+    }
     throw new Error('La date de fin doit être postérieure ou égale à la date de début.');
   }
 
+  const internalTitle = sanitizeSingleLine(promo.title || promo.title_fr || '', 120);
   const payload = {
-    title_fr: sanitizeSingleLine(promo.title_fr || '', 120),
+    title: internalTitle,
+    title_fr: sanitizeSingleLine(promo.title_fr || internalTitle, 120),
     title_ar: sanitizeSingleLine(promo.title_ar || '', 120),
     title_en: sanitizeSingleLine(promo.title_en || '', 120),
     subtitle_fr: sanitizeSingleLine(promo.subtitle_fr || '', 240),
@@ -320,51 +417,96 @@ export async function upsertPromotion(
         ? Math.round(clampFiniteNumber(promo.promotional_price, 0, 50_000, 0) * 100) / 100
         : null,
     target_category_id: promo.target_category_id || null,
-    start_date: startDateRaw,
-    end_date: endDateRaw,
+    start_date: startDateIso,
+    end_date: endDateIso,
     is_active: Boolean(promo.is_active ?? true),
+    display_order: Math.round(clampFiniteNumber(promo.display_order, 0, 9999, 0)),
   };
-
-  if (!payload.title_fr || !payload.title_ar || !payload.title_en) {
-    throw new Error('Les titres FR, AR et EN de la promotion sont obligatoires.');
-  }
 
   let savedId = promo.id;
   let savedPromo: Promotion;
 
-  if (savedId) {
-    const { data, error } = await client
-      .from('promotions')
-      .update(payload)
-      .eq('id', savedId)
-      .select()
-      .single();
-    if (error) throw error;
-    savedPromo = data;
-  } else {
-    const { data, error } = await client.from('promotions').insert(payload).select().single();
-    if (error) throw error;
-    savedPromo = data;
-    savedId = savedPromo.id;
+  try {
+    if (savedId) {
+      const { data, error } = await client
+        .from('promotions')
+        .update(payload)
+        .eq('id', savedId)
+        .select()
+        .single();
+      if (error) throw error;
+      savedPromo = data;
+    } else {
+      const { data, error } = await client.from('promotions').insert(payload).select().single();
+      if (error) throw error;
+      savedPromo = data;
+      savedId = savedPromo.id;
+    }
+
+    await client.from('promotion_products').delete().eq('promotion_id', savedId);
+    if (promo.product_ids && promo.product_ids.length > 0) {
+      const links = promo.product_ids.map((product_id) => ({
+        promotion_id: savedId,
+        product_id,
+      }));
+      const { error: linkErr } = await client.from('promotion_products').insert(links);
+      if (linkErr) throw linkErr;
+    }
+  } catch (err) {
+    if (uploadedNewUrl) {
+      await deleteAssetFromStorage('promotion-banners', uploadedNewUrl).catch(() => {});
+    }
+    throw err;
   }
 
-  await client.from('promotion_products').delete().eq('promotion_id', savedId);
-  if (promo.product_ids && promo.product_ids.length > 0) {
-    const links = promo.product_ids.map((product_id) => ({
-      promotion_id: savedId,
-      product_id,
-    }));
-    const { error: linkErr } = await client.from('promotion_products').insert(links);
-    if (linkErr) throw linkErr;
+  const prevUrl = (options?.previousImageUrl ?? '').trim();
+  if (prevUrl && prevUrl !== bannerUrl) {
+    await deleteAssetFromStorage('promotion-banners', prevUrl).catch(() => {
+      // Non-fatal cleanup warning; DB save already succeeded
+    });
   }
 
-  return { ...savedPromo, product_ids: promo.product_ids ?? [] };
+  return {
+    ...savedPromo,
+    title: savedPromo.title || savedPromo.title_fr || '',
+    display_order: Number(savedPromo.display_order ?? payload.display_order),
+    product_ids: promo.product_ids ?? [],
+  };
 }
 
-export async function deletePromotion(id: string): Promise<void> {
+export async function setPromotionActiveStatus(id: string, isActive: boolean): Promise<void> {
+  const client = assertSupabaseForAdminMutation();
+  const { error } = await client
+    .from('promotions')
+    .update({ is_active: isActive })
+    .eq('id', id);
+  if (error) throw error;
+}
+
+export async function updatePromotionOrders(
+  updates: Array<{ id: string; display_order: number }>
+): Promise<void> {
+  const client = assertSupabaseForAdminMutation();
+  await Promise.all(
+    updates.map(async ({ id, display_order }) => {
+      const cleanOrder = Math.round(clampFiniteNumber(display_order, 0, 9999, 0));
+      const { error } = await client
+        .from('promotions')
+        .update({ display_order: cleanOrder })
+        .eq('id', id);
+      if (error) throw error;
+    })
+  );
+}
+
+export async function deletePromotion(id: string, bannerImageUrl?: string | null): Promise<void> {
   const client = assertSupabaseForAdminMutation();
   const { error } = await client.from('promotions').delete().eq('id', id);
   if (error) throw error;
+
+  if (bannerImageUrl) {
+    await deleteAssetFromStorage('promotion-banners', bannerImageUrl);
+  }
 }
 
 // =============================================================================

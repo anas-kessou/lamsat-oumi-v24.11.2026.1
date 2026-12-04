@@ -21,6 +21,20 @@
 - [Biscuits & Fekkas (Biscuits & Fekkas / الفقاص والغريبة)](https://lamsatoumi.ma/catalog?category=biscuits-fekkas)
 - [Spécialités Fêtes (Festive Specialties / حلويات المناسبات)](https://lamsatoumi.ma/catalog?category=specialites-fetes)
 
+## Signature Creations
+- [Kaab El Ghazal (Cornes de Gazelle) (Kaab El Ghazal (Gazelle Horns) / كعب الغزال الأصيل) — 240 MAD/kg](https://lamsatoumi.ma/catalog?product=kaab-el-ghazal)
+- [Briouates Amandes & Miel (Almond & Honey Briouates / بريوات باللوز والعسل) — 220 MAD/kg](https://lamsatoumi.ma/catalog?product=briouates-amandes-miel)
+- [Mini Mhancha aux Amandes (Mini Almond Mhancha / محنشة صغيرة باللوز) — 230 MAD/kg](https://lamsatoumi.ma/catalog?product=mhancha-amandes)
+- [Mini Pastillas Poulet & Amandes (Mini Chicken & Almond Pastillas / بسطيلات صغار بالدجاج واللوز) — 230 MAD/kg](https://lamsatoumi.ma/catalog?product=mini-pastilla-poulet)
+- [Briouates Kefta & Épices Douces (Spiced Beef Kefta Briouates / بريوات بالكفتة والتوابل) — 190 MAD/kg](https://lamsatoumi.ma/catalog?product=briouates-kefta-epices)
+- [Cigares Fromage Frais & Fines Herbes (Fresh Cheese & Herb Cigares / سيكار بالجبن والأعشاب المنسمة) — 170 MAD/kg](https://lamsatoumi.ma/catalog?product=cigares-fromage-fines-herbes)
+- [Feuilletés Poulet & Épices Douces (Spiced Chicken Puff Bites / مورقات بالدجاج والتوابل الدافئة) — 185 MAD/kg](https://lamsatoumi.ma/catalog?product=feuilletes-poulet-harissa-douce)
+- [Chebakia au Miel & Sésame (Honey & Sesame Chebakia / شباكية بالعسل والزنجلان) — 140 MAD/kg](https://lamsatoumi.ma/catalog?product=chebakia-miel-sesame)
+- [Sellou Traditionnel aux Amandes (Traditional Almond Sellou / سلو / سفوف مغربي أصيل) — 195 MAD/kg](https://lamsatoumi.ma/catalog?product=sellou-sfouf-traditionnel)
+- [Fekkas Royal aux Amandes (Royal Almond Fekkas / فقاص ملكي باللوز والزنجلان) — 110 MAD/kg](https://lamsatoumi.ma/catalog?product=fekkas-royal-amandes)
+- [Ghriba Bahla aux Amandes & Sésame (Almond & Sesame Ghriba Bahla / غريبة البهلة باللوز والزنجلان) — 120 MAD/kg](https://lamsatoumi.ma/catalog?product=ghriba-bahla-noix)
+- [M’louza Pistache & Amande (Pistachio & Almond M’louza / ملوزة بالفستق واللوز) — 260 MAD/kg](https://lamsatoumi.ma/catalog?product=ghriba-pistache-fleur-oranger)
+
 ## Technical Notes for Search & AI Assistants
 - Private client tools (`/favorites`, `/history`) and administration routes are non-indexable user workflows.
 - Product prices, stock availability, and custom weight limits are managed live in the storefront catalog; confirm live details directly on the product catalog or via the storefront WhatsApp button.

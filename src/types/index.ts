@@ -66,6 +66,7 @@ export interface Product {
 
 export interface Promotion {
   id: string;
+  title?: string;
   title_fr: string;
   title_ar: string;
   title_en: string;
@@ -77,9 +78,10 @@ export interface Promotion {
   promotional_price: number | null;
   target_category_id: string | null;
   product_ids?: string[];
-  start_date: string;
-  end_date: string;
+  start_date: string | null;
+  end_date: string | null;
   is_active: boolean;
+  display_order: number;
   created_at?: string;
   updated_at?: string;
 }

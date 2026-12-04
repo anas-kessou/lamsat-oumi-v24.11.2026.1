@@ -31,6 +31,16 @@ export const TRANSLATIONS: Record<
       promoNoProducts: string;
       offersTitle: string;
       offersSubtitle: string;
+      sliderLabel: string;
+      prevSlide: string;
+      nextSlide: string;
+      goToSlide: string;
+      slideOf: string;
+      composeAssortmentBtn: string;
+      browseCatalogBtn: string;
+      popularTitle: string;
+      favoritesTitle: string;
+      seeAll: string;
       categoriesTitle: string;
       categoriesSubtitle: string;
       featuredTitle: string;
@@ -59,6 +69,8 @@ export const TRANSLATIONS: Record<
       caloriesPer100g: string;
       askWhatsapp: string;
       perKg: string;
+      addToFavorites: string;
+      removeFromFavorites: string;
     };
     builder: {
       title: string;
@@ -116,6 +128,8 @@ export const TRANSLATIONS: Record<
     favorites: {
       title: string;
       subtitle: string;
+      productsTitle: string;
+      ordersTitle: string;
       allOccasions: string;
       empty: string;
       loadToCart: string;
@@ -172,6 +186,16 @@ export const TRANSLATIONS: Record<
       promoNoProducts: 'Offre applicable sur notre sélection artisanale.',
       offersTitle: 'Offres & Promotions de la Maison',
       offersSubtitle: 'Faites glisser pour découvrir nos offres spéciales en cours.',
+      sliderLabel: 'Promotions en cours',
+      prevSlide: 'Promotion précédente',
+      nextSlide: 'Promotion suivante',
+      goToSlide: 'Aller à la promotion',
+      slideOf: 'sur',
+      composeAssortmentBtn: 'Composer votre assortiment',
+      browseCatalogBtn: 'Parcourir le catalogue',
+      popularTitle: 'Populaires',
+      favoritesTitle: 'Favoris',
+      seeAll: 'Voir tout',
       categoriesTitle: 'Nos univers gourmands',
       categoriesSubtitle: 'Explorez nos gammes sucrées et salées préparées selon les recettes familiales.',
       featuredTitle: 'Créations phares de la maison',
@@ -201,6 +225,8 @@ export const TRANSLATIONS: Record<
       caloriesPer100g: 'kcal / 100g',
       askWhatsapp: 'Poser une question sur WhatsApp',
       perKg: '/ kg',
+      addToFavorites: 'Ajouter aux favoris',
+      removeFromFavorites: 'Retirer des favoris',
     },
     builder: {
       title: 'Atelier d’Assortiment Sur Mesure',
@@ -259,6 +285,8 @@ export const TRANSLATIONS: Record<
     favorites: {
       title: 'Commandes Favorites',
       subtitle: 'Retrouvez vos assortiments et paniers enregistrés par occasion.',
+      productsTitle: 'Produits favoris',
+      ordersTitle: 'Assortiments et paniers enregistrés',
       allOccasions: 'Toutes les occasions',
       empty: 'Aucun favori enregistré pour cette occasion.',
       loadToCart: 'Ajouter au panier',
@@ -330,6 +358,16 @@ export const TRANSLATIONS: Record<
       promoNoProducts: 'يسري هذا العرض على مختاراتنا المنزلية.',
       offersTitle: 'عروض وتخفيضات الدار',
       offersSubtitle: 'اسحبوا يميناً أو يساراً لاكتشاف جميع العروض الحالية.',
+      sliderLabel: 'العروض الحالية',
+      prevSlide: 'العرض السابق',
+      nextSlide: 'العرض التالي',
+      goToSlide: 'الانتقال إلى العرض',
+      slideOf: 'من',
+      composeAssortmentBtn: 'كوّن طلبيتك الخاصة',
+      browseCatalogBtn: 'تصفح المنتجات',
+      popularTitle: 'الأكثر طلباً',
+      favoritesTitle: 'المفضلة',
+      seeAll: 'عرض الكل',
       categoriesTitle: 'أقسام الحلويات والمملحات',
       categoriesSubtitle: 'اكتشفوا تشكيلتنا المتنوعة المحضّرة بوصفات عائلية أصيلة.',
       featuredTitle: 'إبداعات الدار المختارة',
@@ -359,6 +397,8 @@ export const TRANSLATIONS: Record<
       caloriesPer100g: 'سعرة / 100غ',
       askWhatsapp: 'استفسار عبر واتساب',
       perKg: '/ كلغ',
+      addToFavorites: 'إضافة إلى المفضلة',
+      removeFromFavorites: 'إزالة من المفضلة',
     },
     builder: {
       title: 'ورشة التشكيلة المخصصة بالوزن',
@@ -417,6 +457,8 @@ export const TRANSLATIONS: Record<
     favorites: {
       title: 'الطلبات المفضلة',
       subtitle: 'استرجعوا سلاتكم وتشكيلاتكم المحفوظة حسب المناسبة.',
+      productsTitle: 'المنتجات المفضلة',
+      ordersTitle: 'التشكيلات والسلات المحفوظة',
       allOccasions: 'كل المناسبات',
       empty: 'لا توجد طلبات محفوظة لهذه المناسبة.',
       loadToCart: 'إعادة للسلة',
@@ -488,6 +530,16 @@ export const TRANSLATIONS: Record<
       promoNoProducts: 'Offer applies to our handcrafted house selection.',
       offersTitle: 'House Offers & Promotions',
       offersSubtitle: 'Slide side to side to explore all active seasonal offers.',
+      sliderLabel: 'Current promotions',
+      prevSlide: 'Previous promotion',
+      nextSlide: 'Next promotion',
+      goToSlide: 'Go to promotion',
+      slideOf: 'of',
+      composeAssortmentBtn: 'Compose Your Assortment',
+      browseCatalogBtn: 'Browse Catalog',
+      popularTitle: 'Popular',
+      favoritesTitle: 'Favourites',
+      seeAll: 'See all',
       categoriesTitle: 'Explore our collections',
       categoriesSubtitle: 'Sweet pastries and savory catering bites crafted from heritage family recipes.',
       featuredTitle: 'Signature house creations',
@@ -517,6 +569,8 @@ export const TRANSLATIONS: Record<
       caloriesPer100g: 'kcal / 100g',
       askWhatsapp: 'Ask on WhatsApp',
       perKg: '/ kg',
+      addToFavorites: 'Add to favourites',
+      removeFromFavorites: 'Remove from favourites',
     },
     builder: {
       title: 'Custom Weight Assortment Builder',
@@ -575,6 +629,8 @@ export const TRANSLATIONS: Record<
     favorites: {
       title: 'Favorite Orders',
       subtitle: 'Reopen saved carts and custom assortments by occasion.',
+      productsTitle: 'Favourite products',
+      ordersTitle: 'Saved boxes & carts',
       allOccasions: 'All occasions',
       empty: 'No favorite orders saved for this occasion.',
       loadToCart: 'Add to cart',

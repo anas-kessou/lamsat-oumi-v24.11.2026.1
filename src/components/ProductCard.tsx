@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Heart, Plus } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { Category, Product } from '../types';
 import {
@@ -19,7 +19,8 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, category, onSelect }: ProductCardProps) {
-  const { language, promotions, addToCart, t } = useApp();
+  const { language, promotions, addToCart, isProductFavorite, toggleFavoriteProduct, t } = useApp();
+  const isFavorite = isProductFavorite(product.id);
 
   const name = getLocalizedName(product, language);
   const desc = getLocalizedDescription(product, language);
@@ -76,6 +77,22 @@ export function ProductCard({ product, category, onSelect }: ProductCardProps) {
           fallbackLabel={name}
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleFavoriteProduct(product.id);
+          }}
+          aria-pressed={isFavorite}
+          aria-label={isFavorite ? t.catalog.removeFromFavorites : t.catalog.addToFavorites}
+          className="absolute top-2.5 end-2.5 z-10 w-9 h-9 rounded-[8px] bg-[#FAF4E9]/92 hover:bg-white border border-[#B88A3D]/45 shadow-xs flex items-center justify-center transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B88A3D]"
+        >
+          <Heart
+            className={`w-4 h-4 transition-colors ${
+              isFavorite ? 'fill-[#E32636] text-[#E32636]' : 'text-[#70452F]'
+            }`}
+          />
+        </button>
         {!product.is_available && (
           <div className="absolute inset-0 bg-[#4A2B1B]/65 flex items-center justify-center p-4">
             <span className="text-sm font-semibold text-[#FAF4E9] tracking-wide">

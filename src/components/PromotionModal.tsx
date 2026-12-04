@@ -133,10 +133,12 @@ export function PromotionModal({
     setIsCartOpen(true);
   };
 
-  const endDateFormatted = new Date(promotion.end_date).toLocaleDateString(
-    language === 'ar' ? 'ar-MA' : language === 'en' ? 'en-US' : 'fr-FR',
-    { day: 'numeric', month: 'long', year: 'numeric' }
-  );
+  const endDateFormatted = promotion.end_date
+    ? new Date(promotion.end_date).toLocaleDateString(
+        language === 'ar' ? 'ar-MA' : language === 'en' ? 'en-US' : 'fr-FR',
+        { day: 'numeric', month: 'long', year: 'numeric' }
+      )
+    : null;
 
   return createPortal(
     <div
@@ -203,12 +205,14 @@ export function PromotionModal({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#B88A3D]/30">
             <p className="text-sm text-[#70452F] leading-relaxed max-w-2xl">{subtitle}</p>
             <div className="flex flex-wrap items-center gap-3 shrink-0 text-xs font-medium text-[#70452F]">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[#FAF4E9] border border-[#B88A3D]/35">
-                <Calendar className="w-3.5 h-3.5 text-[#B88A3D]" />
-                <span>
-                  {t.home.promoValidUntil} {endDateFormatted}
+              {endDateFormatted && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[#FAF4E9] border border-[#B88A3D]/35">
+                  <Calendar className="w-3.5 h-3.5 text-[#B88A3D]" />
+                  <span>
+                    {t.home.promoValidUntil} {endDateFormatted}
+                  </span>
                 </span>
-              </span>
+              )}
               {targetCategory && (
                 <Link
                   to={`/catalog?category=${encodeURIComponent(targetCategory.slug)}`}

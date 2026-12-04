@@ -14,6 +14,7 @@ import {
   SEED_PROMOTIONS,
 } from '../data/seedCatalog';
 import { TRANSLATIONS } from '../i18n/translations';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { fetchPublicStorefrontData } from '../services/catalogService';
 import {
   clampFiniteNumber,
@@ -21,6 +22,7 @@ import {
   sanitizeCartItem,
   sanitizeSingleLine,
   validateStoredCart,
+  validateStoredFavoriteProductIds,
   validateStoredFavorites,
   validateStoredOrderHistory,
 } from '../utils/security';
@@ -41,6 +43,7 @@ const LS_KEYS = {
   LANGUAGE: 'lamsat_oumi_lang_v1',
   CART: 'lamsat_oumi_cart_v1',
   FAVORITES: 'lamsat_oumi_favorites_v1',
+  FAVORITE_PRODUCTS: 'lamsat_oumi_fav_products_v1',
   HISTORY: 'lamsat_oumi_history_v1',
 };
 
@@ -89,6 +92,10 @@ interface AppContextValue {
   saveFavoriteOrder: (name: string, occasion: OccasionTag, items: CartItem[]) => void;
   deleteFavoriteOrder: (id: string) => void;
 
+  favoriteProductIds: string[];
+  isProductFavorite: (productId: string) => boolean;
+  toggleFavoriteProduct: (productId: string) => void;
+
   orderHistory: LocalOrderRecord[];
   addLocalOrderHistory: (record: LocalOrderRecord) => void;
 
@@ -108,9 +115,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [hasCatalogLoaded, setHasCatalogLoaded] = useState(false);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [settings, setSettings] = useState<ApplicationSettings>(DEFAULT_SETTINGS);
-  const [categories, setCategories] = useState<Category[]>(SEED_CATEGORIES);
-  const [products, setProducts] = useState<Product[]>(SEED_PRODUCTS);
-  const [promotions, setPromotions] = useState<Promotion[]>(SEED_PROMOTIONS);
+  const [categories, setCategories] = useState<Category[]>(
+    isSupabaseConfigured ? [] : SEED_CATEGORIES
+  );
+  const [products, setProducts] = useState<Product[]>(
+    isSupabaseConfigured ? [] : SEED_PRODUCTS
+  );
+  const [promotions, setPromotions] = useState<Promotion[]>(
+    isSupabaseConfigured ? [] : SEED_PROMOTIONS
+  );
   const [activeSeoProduct, setActiveSeoProduct] = useState<Product | null>(null);
 
   const inFlightRefreshRef = useRef<Promise<void> | null>(null);
@@ -120,6 +133,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
   const [favorites, setFavorites] = useState<FavoriteOrder[]>(() =>
     validateStoredFavorites(loadJson<unknown>(LS_KEYS.FAVORITES, []))
+  );
+  const [favoriteProductIds, setFavoriteProductIds] = useState<string[]>(() =>
+    validateStoredFavoriteProductIds(loadJson<unknown>(LS_KEYS.FAVORITE_PRODUCTS, []))
   );
   const [orderHistory, setOrderHistory] = useState<LocalOrderRecord[]>(() =>
     validateStoredOrderHistory(loadJson<unknown>(LS_KEYS.HISTORY, []))
@@ -264,6 +280,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
+      localStorage.setItem(LS_KEYS.FAVORITE_PRODUCTS, JSON.stringify(favoriteProductIds));
+    } catch {
+      // ignore
+    }
+  }, [favoriteProductIds]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(LS_KEYS.HISTORY, JSON.stringify(orderHistory));
     } catch {
       // ignore
@@ -374,6 +398,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setFavorites((prev) => prev.filter((f) => f.id !== id));
   }, []);
 
+  const favoriteProductSet = useMemo(
+    () => new Set(favoriteProductIds),
+    [favoriteProductIds]
+  );
+
+  const isProductFavorite = useCallback(
+    (productId: string) => favoriteProductSet.has(productId),
+    [favoriteProductSet]
+  );
+
+  const toggleFavoriteProduct = useCallback((productId: string) => {
+    const cleanId = sanitizeSingleLine(productId, 80);
+    if (!cleanId) return;
+    setFavoriteProductIds((prev) =>
+      prev.includes(cleanId)
+        ? prev.filter((id) => id !== cleanId)
+        : [cleanId, ...prev].slice(0, 100)
+    );
+  }, []);
+
   const addLocalOrderHistory = useCallback((record: LocalOrderRecord) => {
     setOrderHistory((prev) => validateStoredOrderHistory([record, ...prev]).slice(0, 40));
   }, []);
@@ -422,6 +466,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     favorites,
     saveFavoriteOrder,
     deleteFavoriteOrder,
+    favoriteProductIds,
+    isProductFavorite,
+    toggleFavoriteProduct,
     orderHistory,
     addLocalOrderHistory,
     toastMessage,

@@ -293,6 +293,20 @@ export function validateStoredFavorites(raw: unknown): FavoriteOrder[] {
   return list;
 }
 
+export function validateStoredFavoriteProductIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const entry of raw.slice(0, 100)) {
+    if (typeof entry !== 'string') continue;
+    const clean = sanitizeSingleLine(entry, 80);
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    ids.push(clean);
+  }
+  return ids;
+}
+
 export function validateStoredOrderHistory(raw: unknown): LocalOrderRecord[] {
   if (!Array.isArray(raw)) return [];
   const list: LocalOrderRecord[] = [];

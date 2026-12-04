@@ -1,11 +1,13 @@
-import { Bookmark, ShoppingBag, Trash2 } from 'lucide-react';
+import { Bookmark, Heart, ShoppingBag, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { ProductCard } from '../components/ProductCard';
+import { ProductModal } from '../components/ProductModal';
 import { ReturnHomeLink } from '../components/ReturnHomeLink';
 import { Button, buttonClasses } from '../components/ui/Button';
 import { WhatsappIcon } from '../components/WhatsappIcon';
 import { ZelligeCorners, ZelligeDivider } from '../components/ZelligeDecor';
 import { useApp } from '../context/AppContext';
-import type { OccasionTag } from '../types';
+import type { OccasionTag, Product } from '../types';
 import { formatMad, formatWeight } from '../utils/assortmentMath';
 import {
   buildWhatsappOrderMessage,
@@ -20,6 +22,7 @@ export function FavoritesPage() {
     language,
     t,
     favorites,
+    favoriteProductIds,
     products,
     categories,
     settings,
@@ -30,8 +33,22 @@ export function FavoritesPage() {
   } = useApp();
 
   const [filterOccasion, setFilterOccasion] = useState<'all' | OccasionTag>('all');
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   const productMap = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
+  const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+
+  const favoriteProducts = useMemo(
+    () =>
+      favoriteProductIds
+        .map((id) => productMap.get(id))
+        .filter((p): p is Product => {
+          if (!p || !p.is_available) return false;
+          const cat = categoryMap.get(p.category_id);
+          return Boolean(cat?.is_active);
+        }),
+    [favoriteProductIds, productMap, categoryMap]
+  );
 
   const filteredFavorites = useMemo(
     () =>
@@ -56,7 +73,35 @@ export function FavoritesPage() {
 
       <ZelligeDivider className="!px-0" />
 
-      {/* Occasion filter tabs */}
+      {favoriteProducts.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 border-b border-[#B88A3D]/30 pb-3">
+            <Heart className="w-5 h-5 fill-[#E32636] text-[#E32636]" />
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#70452F]">
+              {t.favorites.productsTitle}
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+            {favoriteProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                category={categoryMap.get(product.category_id)}
+                onSelect={setSelectedProduct}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="space-y-4">
+        <div className="border-b border-[#B88A3D]/30 pb-3">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#70452F]">
+            {t.favorites.ordersTitle}
+          </h2>
+        </div>
+
+        {/* Occasion filter tabs */}
       <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#E7DAC3] border border-[#B88A3D]/30 rounded-[8px] w-fit max-w-full">
         <button
           type="button"
@@ -201,6 +246,13 @@ export function FavoritesPage() {
           })}
         </div>
       )}
+      </section>
+
+      <ProductModal
+        product={selectedProduct}
+        category={selectedProduct ? categoryMap.get(selectedProduct.category_id) : undefined}
+        onClose={() => setSelectedProduct(null)}
+      />
     </div>
   );
 }

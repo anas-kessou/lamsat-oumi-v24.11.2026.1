@@ -55,6 +55,15 @@
   text-wrap: balance;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @keyframes heroZoomInOut {
   0%, 100% {
     transform: scale(1);

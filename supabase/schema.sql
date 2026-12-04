@@ -140,9 +140,10 @@ CREATE TRIGGER trg_products_updated_at
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.promotions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  title_fr TEXT NOT NULL,
-  title_ar TEXT NOT NULL,
-  title_en TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  title_fr TEXT DEFAULT '',
+  title_ar TEXT DEFAULT '',
+  title_en TEXT DEFAULT '',
   subtitle_fr TEXT NOT NULL DEFAULT '',
   subtitle_ar TEXT NOT NULL DEFAULT '',
   subtitle_en TEXT NOT NULL DEFAULT '',
@@ -150,15 +151,17 @@ CREATE TABLE IF NOT EXISTS public.promotions (
   discount_percentage NUMERIC(5, 2) CHECK (discount_percentage IS NULL OR (discount_percentage >= 0 AND discount_percentage <= 90)),
   promotional_price NUMERIC(10, 2) CHECK (promotional_price IS NULL OR promotional_price >= 0),
   target_category_id UUID REFERENCES public.categories(id) ON DELETE SET NULL,
-  start_date TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  end_date TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days'),
+  start_date TIMESTAMPTZ,
+  end_date TIMESTAMPTZ,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  display_order INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT chk_promotion_dates CHECK (end_date >= start_date)
+  CONSTRAINT chk_promotion_dates CHECK (start_date IS NULL OR end_date IS NULL OR end_date >= start_date)
 );
 
 CREATE INDEX IF NOT EXISTS idx_promotions_active_dates ON public.promotions (is_active, start_date, end_date);
+CREATE INDEX IF NOT EXISTS idx_promotions_display_order ON public.promotions (is_active, display_order ASC, created_at DESC);
 
 DROP TRIGGER IF EXISTS trg_promotions_updated_at ON public.promotions;
 CREATE TRIGGER trg_promotions_updated_at
@@ -368,7 +371,11 @@ CREATE POLICY "products_admin_all" ON public.products
 DROP POLICY IF EXISTS "promotions_public_read_active" ON public.promotions;
 CREATE POLICY "promotions_public_read_active" ON public.promotions
   FOR SELECT TO anon, authenticated
-  USING (is_active = TRUE AND start_date <= NOW() AND end_date >= NOW());
+  USING (
+    is_active = TRUE
+    AND (start_date IS NULL OR start_date <= NOW())
+    AND (end_date IS NULL OR end_date >= NOW())
+  );
 
 DROP POLICY IF EXISTS "promotions_admin_all" ON public.promotions;
 CREATE POLICY "promotions_admin_all" ON public.promotions
@@ -385,8 +392,8 @@ CREATE POLICY "promotion_products_public_read" ON public.promotion_products
       FROM public.promotions p
       WHERE p.id = promotion_id
         AND p.is_active = TRUE
-        AND p.start_date <= NOW()
-        AND p.end_date >= NOW()
+        AND (p.start_date IS NULL OR p.start_date <= NOW())
+        AND (p.end_date IS NULL OR p.end_date >= NOW())
     )
   );
 
@@ -692,8 +699,8 @@ BEGIN
       LEFT JOIN public.promotion_products pp
         ON pp.promotion_id = pr.id AND pp.product_id = v_prod.id
       WHERE pr.is_active = TRUE
-        AND pr.start_date <= NOW()
-        AND pr.end_date >= NOW()
+        AND (pr.start_date IS NULL OR pr.start_date <= NOW())
+        AND (pr.end_date IS NULL OR pr.end_date >= NOW())
         AND (pp.product_id IS NOT NULL OR pr.target_category_id = v_prod.category_id)
       ORDER BY COALESCE(pr.discount_percentage, 0) DESC, pr.created_at DESC
       LIMIT 1;
@@ -918,8 +925,8 @@ BEGIN
           LEFT JOIN public.promotion_products pp
             ON pp.promotion_id = pr.id AND pp.product_id = v_prod.id
           WHERE pr.is_active = TRUE
-            AND pr.start_date <= NOW()
-            AND pr.end_date >= NOW()
+            AND (pr.start_date IS NULL OR pr.start_date <= NOW())
+            AND (pr.end_date IS NULL OR pr.end_date >= NOW())
             AND (pp.product_id IS NOT NULL OR pr.target_category_id = v_prod.category_id)
           ORDER BY COALESCE(pr.discount_percentage, 0) DESC, pr.created_at DESC
           LIMIT 1;

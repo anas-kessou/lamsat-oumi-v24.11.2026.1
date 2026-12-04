@@ -513,6 +513,7 @@ export const SEED_PROMOTIONS: Promotion[] = [
     start_date: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(),
     end_date: inThirtyDays.toISOString(),
     is_active: true,
+    display_order: 1,
   },
   {
     id: 'promo-reception-sales',
@@ -530,6 +531,7 @@ export const SEED_PROMOTIONS: Promotion[] = [
     start_date: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(),
     end_date: inThirtyDays.toISOString(),
     is_active: true,
+    display_order: 2,
   },
   {
     id: 'promo-heure-du-the',
@@ -547,5 +549,6 @@ export const SEED_PROMOTIONS: Promotion[] = [
     start_date: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(),
     end_date: inThirtyDays.toISOString(),
     is_active: true,
+    display_order: 3,
   },
 ];

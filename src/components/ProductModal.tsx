@@ -1,4 +1,4 @@
-import { Minus, Plus, X } from 'lucide-react';
+import { Heart, Minus, Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
@@ -28,8 +28,17 @@ interface ProductModalProps {
 }
 
 export function ProductModal({ product, category, onClose }: ProductModalProps) {
-  const { language, promotions, settings, addToCart, setIsCartOpen, setActiveSeoProduct, t } =
-    useApp();
+  const {
+    language,
+    promotions,
+    settings,
+    addToCart,
+    setIsCartOpen,
+    setActiveSeoProduct,
+    isProductFavorite,
+    toggleFavoriteProduct,
+    t,
+  } = useApp();
 
   const [purchaseMode, setPurchaseMode] = useState<'weight' | 'unit'>('weight');
   const [weightGrams, setWeightGrams] = useState<number>(500);
@@ -64,6 +73,8 @@ export function ProductModal({ product, category, onClose }: ProductModalProps) 
   }, [product, onClose]);
 
   if (!product) return null;
+
+  const isFavorite = isProductFavorite(product.id);
 
   const name = getLocalizedName(product, language);
   const desc = getLocalizedDescription(product, language);
@@ -131,15 +142,30 @@ export function ProductModal({ product, category, onClose }: ProductModalProps) 
         className="relative bg-[#F3E9D8] border border-[#B88A3D]/50 rounded-[10px] max-w-4xl w-full max-h-[90dvh] overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Pinned Close Button: Always visible above navbar & unaffected by scrolling */}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Fermer"
-          className="absolute top-3 end-3 z-30 w-10 h-10 rounded-[8px] border border-[#B88A3D]/60 bg-[#FAF4E9]/95 text-[#70452F] hover:bg-[#70452F] hover:text-[#FAF4E9] transition-colors flex items-center justify-center shadow-md cursor-pointer"
-        >
-          <X className="w-5 h-5" />
-        </button>
+        {/* Pinned Favourite + Close Buttons */}
+        <div className="absolute top-3 end-3 z-30 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => toggleFavoriteProduct(product.id)}
+            aria-pressed={isFavorite}
+            aria-label={isFavorite ? t.catalog.removeFromFavorites : t.catalog.addToFavorites}
+            className="w-10 h-10 rounded-[8px] border border-[#B88A3D]/60 bg-[#FAF4E9]/95 hover:bg-white transition-colors flex items-center justify-center shadow-md cursor-pointer"
+          >
+            <Heart
+              className={`w-5 h-5 ${
+                isFavorite ? 'fill-[#E32636] text-[#E32636]' : 'text-[#70452F]'
+              }`}
+            />
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fermer"
+            className="w-10 h-10 rounded-[8px] border border-[#B88A3D]/60 bg-[#FAF4E9]/95 text-[#70452F] hover:bg-[#70452F] hover:text-[#FAF4E9] transition-colors flex items-center justify-center shadow-md cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
         {/* Scrollable Modal Body */}
         <div className="max-h-[90dvh] overflow-y-auto grid grid-cols-1 md:grid-cols-2">

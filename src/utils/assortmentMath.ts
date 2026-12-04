@@ -9,11 +9,36 @@ export const WEIGHT_OPTIONS_KG: number[] = [
   1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6,
 ];
 
+function parsePromotionBoundaryMs(value: string | null | undefined, isEndBoundary: boolean): number | null {
+  if (!value || typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const iso = isEndBoundary ? `${trimmed}T23:59:59.999Z` : `${trimmed}T00:00:00.000Z`;
+    const parsed = Date.parse(iso);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  const parsed = Date.parse(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+export type PromotionScheduleStatus = 'active' | 'inactive' | 'scheduled' | 'expired';
+
+export function getPromotionScheduleStatus(
+  promo: Promotion,
+  now = new Date()
+): PromotionScheduleStatus {
+  if (!promo.is_active) return 'inactive';
+  const nowMs = now.getTime();
+  const startMs = parsePromotionBoundaryMs(promo.start_date, false);
+  const endMs = parsePromotionBoundaryMs(promo.end_date, true);
+  if (startMs !== null && nowMs < startMs) return 'scheduled';
+  if (endMs !== null && nowMs > endMs) return 'expired';
+  return 'active';
+}
+
 export function isPromotionCurrentlyValid(promo: Promotion, now = new Date()): boolean {
-  if (!promo.is_active) return false;
-  const start = new Date(promo.start_date);
-  const end = new Date(promo.end_date);
-  return now >= start && now <= end;
+  return getPromotionScheduleStatus(promo, now) === 'active';
 }
 
 export function getActivePromotionForProduct(
